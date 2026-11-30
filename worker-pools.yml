@@ -244,7 +244,7 @@ worker-defaults:
 meta:
   - &default-gcp-regions [us-central1, us-west1]
   - &default-azure-regions [west-us-3, east-us-2, north-central-us]
-  - &gpu-azure-regions [east-us, central-us, south-central-us]
+  - &gpu-azure-regions [east-us, central-us, south-central-us, west-us-3]
   - &persistent-disk
     autoDelete: true
     boot: true
