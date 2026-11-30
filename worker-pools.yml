@@ -3595,6 +3595,14 @@ pools:
                 default: 0
       instance_types:
         by-kind:
+          bugmon-processor:
+            - machine_type: c4-standard-8
+              disks:
+                - <<: *persistent-disk-60gb
+                  interface: NVME
+                  initializeParams:
+                    sourceImage: <image>
+                    diskType: diskTypes/hyperdisk-balanced
           grizzly-reduce-worker-android:
             - machine_type: c4-standard-4
               disks:
