@@ -1,0 +1,8 @@
+# bugbug project grants (github.com/mozilla/ai-dev, migrating from community-tc)
+
+- grant:
+    - queue:create-task:highest:proj-bugbug/*
+  to:
+    - roles:
+        - repo:github.com/mozilla/ai-dev:*
+        - hook-id:project-bugbug/*

@@ -3581,6 +3581,7 @@ pools:
       worker-config:
         genericWorker:
           config:
+            disableNativePayloads: true
             maxTaskRunTime: 87500
       instance_types:
         by-kind:
