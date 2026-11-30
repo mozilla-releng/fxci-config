@@ -42,12 +42,14 @@ managed = MatchList(
         Match(
             "Hook=.*",
             excludes=[f"Hook={p}" for p in _SIBLING_HOOKS]
-            + ["Hook=project-fuzzing/.*"],  # fuzzing-tc-config
+            + ["Hook=project-fuzzing/.*"]  # fuzzing-tc-config
+            + ["Hook=project-bugbug/.*"],  # mozilla/ai-dev releases
         ),
         Match(
             "Role=hook-id:.*",
             excludes=[f"Role=hook-id:{p}" for p in _SIBLING_HOOKS]
-            + ["Role=hook-id:project-fuzzing/.*"],  # fuzzing-tc-config
+            + ["Role=hook-id:project-fuzzing/.*"]  # fuzzing-tc-config
+            + ["Role=hook-id:project-bugbug/.*"],  # grants.d/bugbug.yml
         ),
     ]
     + [f"Hook=project-fuzzing/{name}" for name in _FUZZING_HOOKS]

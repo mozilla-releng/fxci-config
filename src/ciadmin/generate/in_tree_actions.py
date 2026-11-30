@@ -40,19 +40,25 @@ managed = MatchList(
     [
         Match(
             "Hook=project-.*/in-tree-action-.*",
-            excludes=["Hook=project-fuzzing/.*"],
+            excludes=["Hook=project-fuzzing/.*", "Hook=project-bugbug/.*"],
         ),
         Match(
             "Role=hook-id:project-.*/in-tree-action-.*",
-            excludes=["Role=hook-id:project-fuzzing/.*"],
+            excludes=[
+                "Role=hook-id:project-fuzzing/.*",
+                "Role=hook-id:project-bugbug/.*",
+            ],
         ),
         Match(
             "Hook=project-.*/in-tree-pr-action-.*",
-            excludes=["Hook=project-fuzzing/.*"],
+            excludes=["Hook=project-fuzzing/.*", "Hook=project-bugbug/.*"],
         ),
         Match(
             "Role=hook-id:project-.*/in-tree-pr-action-.*",
-            excludes=["Role=hook-id:project-fuzzing/.*"],
+            excludes=[
+                "Role=hook-id:project-fuzzing/.*",
+                "Role=hook-id:project-bugbug/.*",
+            ],
         ),
     ]
 )
