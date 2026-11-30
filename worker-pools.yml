@@ -3583,14 +3583,18 @@ pools:
           config:
             disableNativePayloads: true
             maxTaskRunTime: 87500
+      # Boot disk sizes as in community-tc.
       instance_types:
         by-kind:
-          ci: [*c3d-standard-4]
-          compute-small: [*c3d-standard-4]
-          compute-large: [*c3d-standard-8]
+          ci: [*c3d-standard-4-60gb]
+          compute-small: [*c3d-standard-4-60gb]
+          compute-large:
+            - disks:
+                - *persistent-disk-60gb
+              machine_type: c3d-standard-8
           compute-super-large:
             - disks:
-                - *persistent-disk-75gb
+                - *persistent-disk-60gb
               machine_type: c3d-standard-16
           firefox-build:
             - disks:
@@ -3600,7 +3604,7 @@ pools:
           # batch and compute-smaller
           default:
             - disks:
-                - *persistent-disk-75gb
+                - *persistent-disk-60gb
               machine_type: c3d-highcpu-4
 
   # Fuzzing pools migrated from community-tc.

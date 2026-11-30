@@ -70,3 +70,10 @@
   to:
     - roles:
         - hook-id:project-bugbug/bugbug
+
+# Worker pool roles (as in community-tc).
+- grant:
+    - auth:sentry:generic-worker
+  to:
+    - roles:
+        - worker-pool:proj-bugbug/*
