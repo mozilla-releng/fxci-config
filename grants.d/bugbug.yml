@@ -5,4 +5,3 @@
   to:
     - roles:
         - repo:github.com/mozilla/ai-dev:*
-        - hook-id:project-bugbug/*
