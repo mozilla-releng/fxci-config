@@ -7,6 +7,7 @@
 - grant:
     - assume:project:bugbug/build
     - queue:create-task:highest:proj-bugbug/*
+    - queue:create-task:project:bugbug
     - queue:route:checks
     - queue:route:statuses
   to:
@@ -42,6 +43,7 @@
 # All hooks.
 - grant:
     - queue:create-task:highest:proj-bugbug/*
+    - queue:create-task:project:bugbug
     - queue:scheduler-id:-
   to:
     - roles:
@@ -77,3 +79,44 @@
   to:
     - roles:
         - worker-pool:proj-bugbug/*
+
+# Administration of bugbug's tasks, hooks, secrets and pools, as
+# project-admin:bugbug allowed on community-tc (where it was granted to
+# github-team:mozilla/ci-engineering-workflow-and-quality-tools), but limited
+# to bugbug, as for fuzzing.
+- grant:
+    - assume:repo-admin:github.com/mozilla/ai-dev:*
+    # bugbug's tasks (ai-dev sets projectId: bugbug on them)
+    - queue:cancel-task-in-project:bugbug
+    - queue:create-task:project:bugbug
+    - queue:rerun-task-in-project:bugbug
+    - queue:schedule-task-in-project:bugbug
+    - queue:create-task:highest:proj-bugbug/*
+    - queue:get-artifact:project/bugbug/*
+    # Hooks, which ai-dev's releases deploy
+    - assume:hook-id:project-bugbug/*
+    - hooks:modify-hook:project-bugbug/*
+    - hooks:trigger-hook:project-bugbug/*
+    # Secrets, whose values are set by hand
+    - secrets:get:project/bugbug/*
+    - secrets:set:project/bugbug/*
+    # Indexed artifacts and caches
+    - index:insert-task:project.bugbug.*
+    - queue:route:index.project.bugbug.*
+    - purge-cache:proj-bugbug/*
+    # Workers and pools
+    - queue:quarantine-worker:proj-bugbug/*
+    - worker-manager:create-worker:proj-bugbug/*
+    - worker-manager:manage-worker-pool:proj-bugbug/*
+    - worker-manager:provider:fxci-level1-gcp
+    - worker-manager:remove-worker:proj-bugbug/*
+  to:
+    - roles:
+        - project-admin:bugbug
+
+# Who administers bugbug (people.mozilla.org access group bugbug-developers)
+- grant:
+    - assume:project-admin:bugbug
+  to:
+    - roles:
+        - mozillians-group:bugbug-developers
