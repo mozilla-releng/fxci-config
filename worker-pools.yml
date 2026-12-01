@@ -2109,6 +2109,10 @@ pools:
       regions: *default-gcp-regions
       image: ubuntu-2404-headless
       implementation: generic-worker/linux-d2g
+      worker-config:
+        genericWorker:
+          config:
+            requiredDiskSpaceMegabytes: 20480  # 20 GiB
       instance_types:
         - disks:
             - *persistent-disk-60gb
