@@ -92,6 +92,28 @@
         alias: taskcluster-staging-releases
         job: [branch:*, tag:*]
 
+# macOS dep signing is available to trusted code and staging releases; release
+# signing only to real releases.
+- grant:
+    - queue:create-task:highest:scriptworker-prov-v1/dep-{trust_domain}-signing-mac14m2
+    - project:taskcluster:releng:signing:cert:dep-signing
+  to:
+    - project:
+        feature: taskcluster-roles
+        job: [pull-request:trusted, branch:*, tag:*]
+    - project:
+        alias: taskcluster-staging-releases
+        job: [branch:*, tag:*]
+
+- grant:
+    - queue:create-task:highest:scriptworker-prov-v1/{trust_domain}-signing-mac14m2
+    - project:taskcluster:releng:signing:cert:release-signing
+    - project:taskcluster:releng:signing:cert:release-apple-notarization
+  to:
+    - project:
+        alias: taskcluster
+        job: [tag:v*]
+
 # Releases are tag pushes, which fxci's generic grants (keyed on branches, pull
 # requests and GitHub releases) don't cover; mirror them for tags.
 - grant:
