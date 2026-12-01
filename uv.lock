@@ -2871,7 +2871,7 @@ wheels = [
 
 [[package]]
 name = "taskcluster"
-version = "117.2.0"
+version = "118.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2882,9 +2882,9 @@ dependencies = [
     { name = "slugid" },
     { name = "taskcluster-urls" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e6/94/95843cb8bcd0ae53b1361b8c532bd10325628107f10a6a44b1023d1f6201/taskcluster-117.2.0.tar.gz", hash = "sha256:fc372220963d6b08427c5b589d92dbac9aba8061d0379d0531aafdb0bd4578af", size = 292202, upload-time = "2026-11-26T10:15:22.766Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/ac/5c12d3959168fb7fb07f4a644bcbe4967ea975306d92115d1ef8cbd6a128/taskcluster-118.0.0.tar.gz", hash = "sha256:0010c6ca4191bf8761200de6d612683d9222ce60cd45ea1d590998e694f8d36f", size = 292323, upload-time = "2026-12-01T20:01:07.963Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/23/33/9dc427a0a7631b0432553ab422f7c19e26b59ff90f0b55b932a53f2f7abb/taskcluster-117.2.0-py3-none-any.whl", hash = "sha256:a2b9aa57bf655495947b7d7db759a40b9895adf59b40c28f059dd7088072e01a", size = 152455, upload-time = "2026-11-26T10:15:21.468Z" },
+    { url = "https://files.pythonhosted.org/packages/ab/87/b2ea3ad348072722e0da4250e51f567c271839b735ceeb709069c07663e5/taskcluster-118.0.0-py3-none-any.whl", hash = "sha256:5bdcdc98a92f7976d07ab7cb65c1ec38603293073ca08efc122fc1000c033ce0", size = 152606, upload-time = "2026-12-01T20:01:06.135Z" },
 ]
 
 [[package]]
