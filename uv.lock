@@ -1230,7 +1230,7 @@ dev = [
     { name = "pytest-mock" },
     { name = "pytest-taskgraph", specifier = ">=0.1.0" },
     { name = "responses", specifier = ">=0.25.3" },
-    { name = "taskcluster-taskgraph", specifier = "==24.9.0" },
+    { name = "taskcluster-taskgraph", specifier = "==25.0.0" },
 ]
 
 [[package]]
@@ -2889,7 +2889,7 @@ wheels = [
 
 [[package]]
 name = "taskcluster-taskgraph"
-version = "24.9.0"
+version = "25.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appdirs" },
@@ -2905,9 +2905,9 @@ dependencies = [
     { name = "taskcluster-urls" },
     { name = "voluptuous" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2e/9e/2e21289a7e466f21f109217d4bfed002234e7da7e1da88dc9549a63a729c/taskcluster_taskgraph-24.9.0.tar.gz", hash = "sha256:8ccf063bd4c709863be8b67a471ae5ca29c1f5d3d614f3a27c75cf841d05494d", size = 750008, upload-time = "2026-11-16T18:46:46.449Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/37/37/150f6ae55ffe9a049e94a222586b6491e217742fcf2b7613deac0e685766/taskcluster_taskgraph-25.0.0.tar.gz", hash = "sha256:cac34eb1b6c75db99a7f4f6665d9ea809c280174380a76b4b24ca61885d6882b", size = 642082, upload-time = "2026-11-18T17:22:21.797Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/66/4c/9995b5ceaa440bb130004a0a7814915431e54b21dce2ecc66754d88df551/taskcluster_taskgraph-24.9.0-py3-none-any.whl", hash = "sha256:fb01a08862fef3b09aba1280c770ccb34a30f643c293725b96050ba693521a28", size = 227933, upload-time = "2026-11-16T18:46:44.671Z" },
+    { url = "https://files.pythonhosted.org/packages/92/a3/226a90dea69c9fe3d387af8f3864db24699b3e4277f926cdf6e946409680/taskcluster_taskgraph-25.0.0-py3-none-any.whl", hash = "sha256:75d633feeeb220862aa97e24d68dec1c789f7d31e51278f048682274165705d9", size = 228847, upload-time = "2026-11-18T17:22:20.106Z" },
 ]
 
 [[package]]
