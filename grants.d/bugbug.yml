@@ -55,9 +55,9 @@
     - assume:project:bugbug/deploy
     - auth:aws-s3:read-write:communitytc-bugbug/*
     - hooks:trigger-hook:project-bugbug/bugbug*
-    - notify:email:*
-    - queue:route:index.project.bugbug*
-    - queue:route:notify.email.*
+    - queue:route:index.project.bugbug.*
+    - queue:route:index.project.bugbug_annotate.*
+    - queue:route:notify.email.bugbug-team@mozilla.com.on-failed
     - queue:route:notify.pulse.route.project.bugbug.*
     - queue:route:project.bugbug.*
     - secrets:get:project/bugbug/production
@@ -102,7 +102,9 @@
     - secrets:set:project/bugbug/*
     # Indexed artifacts and caches
     - index:insert-task:project.bugbug.*
+    - index:insert-task:project.bugbug_annotate.*
     - queue:route:index.project.bugbug.*
+    - queue:route:index.project.bugbug_annotate.*
     - purge-cache:proj-bugbug/*
     # Workers and pools
     - queue:quarantine-worker:proj-bugbug/*
