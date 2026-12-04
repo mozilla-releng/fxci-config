@@ -243,6 +243,8 @@ worker-defaults:
 
 meta:
   - &default-gcp-regions [us-central1, us-west1]
+  - &default-azure-regions [west-us-3, east-us-2, north-central-us, west-us-2]
+  - &gpu-azure-regions [east-us, central-us, south-central-us, west-us-3]
   - &persistent-disk
     autoDelete: true
     boot: true
@@ -2184,7 +2186,7 @@ pools:
         by-suffix:
           .*headless.*: generic-worker/windows-builder
           default: generic-worker/windows
-      locations: [west-us-3, south-central-us]
+      locations: *default-azure-regions
       maxCapacity:
         by-suffix:
           alpha: 25
@@ -2262,10 +2264,7 @@ pools:
               default: Standard_D32ads_v7
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-location:
-            west-us-3: 0.9
-            south-central-us: 0.8
+        initialWeight: 1
   # Windows Server 2025
   - pool_id: '{pool-group}/b-win2025-{suffix}'
     description: ''
@@ -2370,8 +2369,8 @@ pools:
           default: generic-worker/windows
       locations:
         by-suffix:
-          (.*alpha|gpu): [east-us-2]
-          default: [east-us-2, north-central-us, west-us-3]
+          gpu(-alpha)?: *gpu-azure-regions
+          default: *default-azure-regions
       maxCapacity:
         by-suffix:
           .*alpha:
@@ -2500,10 +2499,8 @@ pools:
       worker-purpose: '{pool-group}'
       locations:
         by-suffix:
-          alpha: [east-us-2, central-us, north-central-us, west-us-2, west-us-3]
-          source-alpha: [west-us-3, east-us, east-us-2, west-us, west-us-2, north-central-us, central-us]
-          (webgpu|gpu)(-alpha)?: [west-us-3, east-us, east-us-2, west-us, west-us-2]
-          default: [east-us, east-us-2, west-us, west-us-2, north-central-us, central-us, north-europe]
+          (webgpu|gpu)(-alpha)?: *gpu-azure-regions
+          default: *default-azure-regions
       maxCapacity:
         by-pool-group:
           enterprise-t: 200
@@ -2557,17 +2554,7 @@ pools:
               default: {}
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-vmSize:
-            Standard_D8alds_v6: 0.5
-            Standard_NV12ads_A10_v5:
-              by-location:
-                west-us-3: 1
-                east-us: 1
-                west-us-2: 0.8
-                east-us-2: 0.8
-                default: 0.5
-            default: 1
+        initialWeight: 1
   # Windows 11
   - pool_id: '{pool-group}/win11-a64-25h2-builder-{suffix}'
     description: ''
@@ -2611,10 +2598,7 @@ pools:
           mozillavpn-1: vpn-1
           mozillavpn-3: vpn-3
           default: null
-      locations:
-        by-suffix:
-          alpha: [east-us-2, west-us-2, west-us-3]
-          default: [central-india, east-us-2, north-central-us, central-us]
+      locations: *default-azure-regions
       maxCapacity:
         by-pool-group:
           nss-.*: 25
@@ -2680,13 +2664,7 @@ pools:
         - vmSize: Standard_D16pds_v6
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-location:
-            central-india: 1
-            east-us-2: 0.9
-            north-central-us: 0.9
-            central-us: 0.8
-            default: 0.5
+        initialWeight: 1
   - pool_id: '{pool-group}/win11-64-2009-{suffix}'
     description: ''
     owner: relops-azure-provisioning@mozilla.com
@@ -2723,17 +2701,9 @@ pools:
       implementation: '{implementation}'
       worker-purpose: '{pool-group}'
       locations:
-        by-pool-group:
-          comm-t:
-            by-suffix:
-              ssd: [east-us, east-us-2, west-us, west-us-2, north-central-us, central-us]
-              default: [canada-central, east-us, east-us-2, west-us, west-us-2, west-us-3, north-central-us, central-us, south-india]
-          default:
-            by-suffix:
-              (source-)?alpha: [west-us-3, east-us, east-us-2, west-us-2, west-us]
-              webgpu(-alpha)?: [west-us-3, east-us, east-us-2, west-us, west-us-2]
-              (ssd|source): [east-us, east-us-2, west-us, west-us-2, north-central-us, central-us]
-              default: [canada-central, central-india, east-us, east-us-2, west-us, west-us-2, west-us-3, north-central-us, central-us, south-india]
+        by-suffix:
+          webgpu(-alpha)?: *gpu-azure-regions
+          default: *default-azure-regions
       maxCapacity:
         by-pool-group:
           comm-t:
@@ -2768,29 +2738,7 @@ pools:
               default: Standard_F8s_v2
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-vmSize:
-            Standard_F8s_v2:
-              by-location:
-                central-india: 1
-                west-us-3: 1
-                north-central-us: 1
-                south-india: 0.9
-                west-us: 0.8
-                central-us: 0.5
-                east-us: 0.5
-                canada-central: 0.3
-                west-us-2: 0.3
-                east-us-2: 0.1
-                default: 0.2
-            Standard_NV12ads_A10_v5:
-              by-location:
-                east-us: 1
-                west-us-2: 1
-                west-us-3: 1
-                east-us-2: 0.8
-                default: 0.5
-            default: 1
+        initialWeight: 1
   - pool_id: '{pool-group}/win11-64-25h2-{suffix}'
     description: ''
     owner: relops-azure-provisioning@mozilla.com
@@ -2865,19 +2813,9 @@ pools:
       implementation: '{implementation}'
       worker-purpose: '{pool-group}'
       locations:
-        by-pool-group:
-          comm-t:
-            by-suffix:
-              ssd: [central-us, east-us-2, west-us-2, west-us-3, east-us, uk-south, west-us]
-              default: [central-us, east-us-2, west-us-2, west-us-3, east-us, uk-south, west-us]
-          default:
-            by-suffix:
-              alpha: [uk-south, east-us-2]
-              (source-)?alpha: [west-us-3, east-us, east-us-2, west-us-2, west-us]
-              (webgpu|gpu)(-alpha)?: [west-us-3, east-us, west-us, west-us-2]
-              (ssd|source): [central-us, east-us-2, west-us-2, west-us-3, east-us, uk-south, west-us]
-              ssd-gpu: [east-us, east-us-2]
-              default: [central-us, east-us-2, west-us-2, west-us-3, east-us, uk-south, west-us]
+        by-suffix:
+          .*gpu.*: *gpu-azure-regions
+          default: *default-azure-regions
       maxCapacity:
         by-pool-group:
           comm-t:
@@ -2952,25 +2890,7 @@ pools:
               default: {}
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-vmSize:
-            Standard_F8alds_v7:
-              by-location:
-                central-us: 1
-                east-us-2: 1
-                west-us-2: 1
-                west-us-3: 1
-                east-us: 0.95
-                uk-south: 0.85
-                west-us: 0.8
-                default: 0.1
-            Standard_NV12ads_A10_v5:
-              by-location:
-                west-us-3: 1
-                east-us: 1
-                west-us-2: 1
-                default: 0.5
-            default: 1
+        initialWeight: 1
   # Keep the rejected image isolated for Bug 2078361 sandbox testing.
   - pool_id: 'gecko-t/win11-64-25h2-bug2078361'
     description: 'Temporary sandbox reproduction pool for https://bugzilla.mozilla.org/show_bug.cgi?id=2078361. Use explicit try worker overrides only.'
@@ -2981,7 +2901,7 @@ pools:
       image: win116425h2_bug2078361
       implementation: generic-worker/windows
       worker-purpose: gecko-t
-      locations: [east-us-2]
+      locations: *default-azure-regions
       minCapacity: 0
       maxCapacity: 2
       armDeployment:
@@ -3018,7 +2938,7 @@ pools:
     config:
       image: win116425h2alpha
       implementation: generic-worker/windows
-      locations: [uk-south, east-us-2]
+      locations: *default-azure-regions
       maxCapacity: 250
       armDeployment:
         templateSpecId: /subscriptions/108d46d5-fe9b-4850-9a7d-8c914aa6c1f0/resourceGroups/template-spec/providers/Microsoft.Resources/templateSpecs/taskcluster-arm-template-alpha/versions/1.0
@@ -3076,10 +2996,7 @@ pools:
       image: win11a6425h2tester{suffix}
       implementation: '{implementation}'
       worker-purpose: '{pool-group}'
-      locations:
-        by-suffix:
-          alpha: [east-us-2, north-central-us, central-us]
-          default: [central-india, east-us-2, north-central-us, uk-south, central-us]
+      locations: *default-azure-regions
       maxCapacity:
         by-pool-group:
           gecko-t: 500
@@ -3123,14 +3040,7 @@ pools:
               default: Standard_D8pds_v6
       worker-manager-config:
         capacityPerInstance: 1
-        initialWeight:
-          by-location:
-            central-india: 1
-            east-us-2: 0.9
-            north-central-us: 0.9
-            uk-south: 0.8
-            central-us: 0.7
-            default: 0.5
+        initialWeight: 1
   - pool_id: '{pool-group}/t-linux-{suffix}'
     description: Worker for test tasks.
     owner: release+tc-workers@mozilla.com
