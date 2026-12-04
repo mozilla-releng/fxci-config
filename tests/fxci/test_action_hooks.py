@@ -84,8 +84,8 @@ def decision_task(monkeypatch):
                 {"actions": [{"kind": "hook", "hookId": hook_id}]}
             ).encode()
 
-        async def get(repo_path, repo_type="hg", **kwargs):
-            asked.append((repo_path, repo_type, kwargs))
+        async def get(repo_path, repo_type="hg", ref=None):
+            asked.append((repo_path, repo_type, ref))
             return tcy
 
         monkeypatch.setattr(action_hooks, "_fetch_task", fetch_task)
@@ -104,7 +104,7 @@ async def test_make_decision_task_hooks(projects, actions, decision_task, appcon
 
     hooks = await action_hooks.make_decision_task_hooks("TASKID")
 
-    assert asked == [("https://hg.mozilla.org/example", "hg", {"revision": REVISION})]
+    assert asked == [("https://hg.mozilla.org/example", "hg", REVISION)]
     assert [h.id for h in hooks] == [
         f"Hook=project-foo/in-tree-action-1-generic/{tcyml_hash(MAIN)}"
     ]

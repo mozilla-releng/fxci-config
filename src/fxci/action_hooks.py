@@ -21,6 +21,7 @@ from ciadmin.generate.in_tree_actions import (
     parse_and_hash,
     supports_actions,
 )
+from ciadmin.util import github
 
 
 async def _fetch_task(task_id):
@@ -91,7 +92,7 @@ async def make_decision_task_hooks(task_id):
     revision = parameters["head_rev"]
     # Fetch from the project's repository rather than `head_repository`, so a
     # fork's `.taskcluster.yml` never gets the project's level.
-    tcy = await tcyml.get(project.repo, repo_type=project.repo_type, revision=revision)
+    tcy = await tcyml.get(project.repo, repo_type=project.repo_type, ref=revision)
     parsed = parse_and_hash(tcy)
     if parsed is None:
         raise ValueError(f"{project.alias} {revision} has no usable `.taskcluster.yml`")
@@ -124,7 +125,11 @@ async def make_decision_task_hooks(task_id):
 
 @with_aiohttp_session
 async def create_action_hooks(*, task_id, filter=None, dry_run=False):
-    hooks = await make_decision_task_hooks(task_id)
+    try:
+        hooks = await make_decision_task_hooks(task_id)
+    finally:
+        await github.close_clients()
+
     if filter:
         pattern = re.compile(filter)
         hooks = [h for h in hooks if pattern.search(f"{h.hookGroupId}/{h.hookId}")]
