@@ -2,6 +2,9 @@
 # v. 2.0. If a copy of the MPL was not distributed with this file, You can
 # obtain one at http://mozilla.org/MPL/2.0/.
 
+import itertools
+import string
+
 from tcadmin.resources import Role
 from tcadmin.util.matchlist import Match, MatchList
 from tcadmin.util.scopes import normalizeScopes
@@ -55,7 +58,26 @@ def format_role_id(project, job, pr_policy):
         return f"{project.role_prefix}:{suffix}"
 
 
+class _ScopeFormatter(string.Formatter):
+    """A formatter that substitutes fixed values for selected fields."""
+
+    def __init__(self, overrides):
+        self.overrides = overrides
+
+    def get_field(self, field_name, args, kwargs):
+        if field_name in self.overrides:
+            return self.overrides[field_name], field_name
+        return super().get_field(field_name, args, kwargs)
+
+
 def format_scope(project, scope, level, priority):
+    """Return the list of scopes resulting from substituting ``project``'s
+    values into ``scope``.
+
+    Any field resolving to a list produces one scope per item, e.g.
+    ``{features[foo][bar]}`` where the project has ``foo: {bar: [a, b]}``.
+    Multiple list fields produce their cartesian product.
+    """
     # perform substitutions as grant file describes
     subs = {}
     subs["alias"] = project.alias
@@ -76,7 +98,23 @@ def format_scope(project, scope, level, priority):
     except AttributeError:
         pass  # not an known supported repo..
 
-    return scope.format(**subs)
+    formatter = string.Formatter()
+    list_fields = {}
+    for _, field_name, _, _ in formatter.parse(scope):
+        if field_name is None or field_name in list_fields:
+            continue
+        value, _ = formatter.get_field(field_name, (), subs)
+        if isinstance(value, list):
+            list_fields[field_name] = value
+
+    if not list_fields:
+        return [scope.format(**subs)]
+
+    names = list(list_fields)
+    return [
+        _ScopeFormatter(dict(zip(names, values))).format(scope, **subs)
+        for values in itertools.product(*list_fields.values())
+    ]
 
 
 def add_scopes_for_projects(grant, grantee, add_scope, projects):
@@ -210,7 +248,8 @@ def add_scopes_for_projects(grant, grantee, add_scope, projects):
                 level = 1
 
             for scope in grant.scopes:
-                add_scope(roleId, format_scope(project, scope, level, priority))
+                for formatted in format_scope(project, scope, level, priority):
+                    add_scope(roleId, formatted)
 
         for branch in project.branches:
             if not branch_match(grantee, project, branch):
@@ -238,9 +277,10 @@ def add_scopes_for_projects(grant, grantee, add_scope, projects):
                 priority = LEVEL_PRIORITIES[branch.level]
 
                 for scope in grant.scopes:
-                    add_scope(
-                        roleId, format_scope(project, scope, branch.level, priority)
-                    )
+                    for formatted in format_scope(
+                        project, scope, branch.level, priority
+                    ):
+                        add_scope(roleId, formatted)
 
 
 def add_scopes_for_groups(grant, grantee, add_scope):

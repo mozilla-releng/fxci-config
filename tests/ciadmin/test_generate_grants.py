@@ -280,6 +280,54 @@ class TestAddScopesForProjects:
         )
         assert add_scope.added == {("repo:hg.mozilla.org/foo/proj1:*", "foo:v")}
 
+    def test_scope_substitution_list(self, add_scope):
+        "Substitutions with list values expand to multiple scopes"
+        grantee = ProjectGrantee(feature="gh")
+        projects = [
+            Project(
+                alias="proj1",
+                repo="https://hg.mozilla.org/foo/proj1",
+                repo_type="hg",
+                access="scm_level_3",
+                trust_domain="gecko",
+                features={"gh": {"actions": ["a", "b"], "envs": ["x", "y"]}},
+            ),
+            Project(
+                alias="proj2",
+                repo="https://hg.mozilla.org/foo/proj2",
+                repo_type="hg",
+                access="scm_level_3",
+                trust_domain="gecko",
+                features={"gh": {"actions": [], "envs": ["x"]}},
+            ),
+        ]
+        grants.add_scopes_for_projects(
+            Grant(
+                scopes=[
+                    "one:{alias}:{features[gh][actions]}",
+                    "two:{features[gh][actions]}:{features[gh][envs]}",
+                    "same:{features[gh][envs]}:{features[gh][envs]}",
+                ],
+                grantees=[grantee],
+            ),
+            grantee,
+            add_scope,
+            projects,
+        )
+        role1 = "repo:hg.mozilla.org/foo/proj1:*"
+        role2 = "repo:hg.mozilla.org/foo/proj2:*"
+        assert add_scope.added == {
+            (role1, "one:proj1:a"),
+            (role1, "one:proj1:b"),
+            (role1, "two:a:x"),
+            (role1, "two:a:y"),
+            (role1, "two:b:x"),
+            (role1, "two:b:y"),
+            (role1, "same:x:x"),
+            (role1, "same:y:y"),
+            (role2, "same:x:x"),
+        }
+
     def test_scope_substitution_feature_missing_key(self, add_scope):
         "Substituting a missing feature key fails"
         grantee = ProjectGrantee(level=1)
