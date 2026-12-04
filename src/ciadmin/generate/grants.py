@@ -69,6 +69,7 @@ def format_scope(project, scope, level, priority):
         subs["trust_project"] = project.trust_project
     if project.lando_repo:
         subs["lando_repo"] = project.lando_repo
+    subs["features"] = project.features
 
     try:
         subs["repo_path"] = project.repo_path

@@ -259,6 +259,38 @@ class TestAddScopesForProjects:
                 self.projects,
             )
 
+    def test_scope_substitution_feature(self, add_scope):
+        "Feature data is substituted"
+        grantee = ProjectGrantee(feature="gh")
+        projects = [
+            Project(
+                alias="proj1",
+                repo="https://hg.mozilla.org/foo/proj1",
+                repo_type="hg",
+                access="scm_level_3",
+                trust_domain="gecko",
+                features={"gh": {"k": "v"}},
+            ),
+        ]
+        grants.add_scopes_for_projects(
+            Grant(scopes=["foo:{features[gh][k]}"], grantees=[grantee]),
+            grantee,
+            add_scope,
+            projects,
+        )
+        assert add_scope.added == {("repo:hg.mozilla.org/foo/proj1:*", "foo:v")}
+
+    def test_scope_substitution_feature_missing_key(self, add_scope):
+        "Substituting a missing feature key fails"
+        grantee = ProjectGrantee(level=1)
+        with pytest.raises(KeyError):
+            grants.add_scopes_for_projects(
+                Grant(scopes=["foo:{features[travis-ci][bar]}"], grantees=[grantee]),
+                grantee,
+                add_scope,
+                self.projects,
+            )
+
     def test_scope_substitution_no_level(self, add_scope):
         "A project without a level does not substitute {level} (fails)"
         grantee = ProjectGrantee(access="scm_unknown")
