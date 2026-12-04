@@ -23,7 +23,7 @@ GIT_PROJECT = Project(
     repo="https://github.com/mozilla/myproject",
     repo_type="git",
     trust_domain="foo",
-    features={"git-push": {"enabled": True}},
+    features={"git-push": True},
 )
 
 PROJECTS_YML = {
@@ -32,7 +32,7 @@ PROJECTS_YML = {
         "repo_type": "git",
         "trust_domain": "foo",
         "branches": [{"name": "main", "level": 3}],
-        "features": {"git-push": {"enabled": True}},
+        "features": {"git-push": True},
     },
 }
 

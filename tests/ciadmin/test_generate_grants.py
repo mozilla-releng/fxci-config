@@ -328,12 +328,34 @@ class TestAddScopesForProjects:
             (role2, "same:x:x"),
         }
 
+    def test_scope_substitution_list_feature(self, add_scope):
+        "List features can be substituted directly, expanding to multiple scopes"
+        grantee = ProjectGrantee(feature="gh")
+        projects = [
+            Project(
+                alias="proj1",
+                repo="https://hg.mozilla.org/foo/proj1",
+                repo_type="hg",
+                access="scm_level_3",
+                trust_domain="gecko",
+                features={"gh": ["a", "b"]},
+            ),
+        ]
+        grants.add_scopes_for_projects(
+            Grant(scopes=["foo:{features[gh]}"], grantees=[grantee]),
+            grantee,
+            add_scope,
+            projects,
+        )
+        role = "repo:hg.mozilla.org/foo/proj1:*"
+        assert add_scope.added == {(role, "foo:a"), (role, "foo:b")}
+
     def test_scope_substitution_feature_missing_key(self, add_scope):
-        "Substituting a missing feature key fails"
+        "Substituting a missing feature fails"
         grantee = ProjectGrantee(level=1)
         with pytest.raises(KeyError):
             grants.add_scopes_for_projects(
-                Grant(scopes=["foo:{features[travis-ci][bar]}"], grantees=[grantee]),
+                Grant(scopes=["foo:{features[nope][bar]}"], grantees=[grantee]),
                 grantee,
                 add_scope,
                 self.projects,
@@ -394,7 +416,6 @@ class TestAddScopesForProjects:
                 trust_domain="foo",
                 features={
                     "github-pull-request": {
-                        "enabled": True,
                         "policy": "public",
                     }
                 },
@@ -435,7 +456,6 @@ class TestAddScopesForProjects:
                 trust_domain="foo",
                 features={
                     "github-pull-request": {
-                        "enabled": True,
                         "policy": "public",
                     }
                 },
@@ -523,7 +543,6 @@ class TestAddScopesForGithubPullRequest:
             trust_domain="foo",
             features={
                 "github-pull-request": {
-                    "enabled": True,
                     "policy": "public",
                 }
             },
@@ -541,7 +560,6 @@ class TestAddScopesForGithubPullRequest:
             trust_domain="foo",
             features={
                 "github-pull-request": {
-                    "enabled": True,
                     "policy": "public_restricted",
                 }
             },
@@ -559,7 +577,6 @@ class TestAddScopesForGithubPullRequest:
             trust_domain="foo",
             features={
                 "github-pull-request": {
-                    "enabled": True,
                     "policy": "collaborators",
                 }
             },
@@ -673,7 +690,6 @@ class TestAddScopesForLevel1PullRequest:
             trust_domain="foo",
             features={
                 "github-pull-request": {
-                    "enabled": True,
                     "policy": "public_restricted",
                 }
             },
@@ -749,7 +765,6 @@ class TestAddScopesForOrgWideWildcard:
             trust_domain="foo",
             features={
                 "github-pull-request": {
-                    "enabled": True,
                     "policy": "public_restricted",
                 },
                 "trust-domain-scopes": True,
