@@ -132,8 +132,8 @@ async def test_fetch_defaults(
                     "targets": ["a", "b"],
                 },
                 "features": {
-                    "hg-push": {"enabled": True},
-                    "taskgraph-cron": {"enabled": False},
+                    "hg-push": True,
+                    "taskgraph-cron": False,
                 },
                 "is_try": True,
                 "parent_repo": "https://hg.mozilla.org/mozilla-unified",
@@ -161,8 +161,8 @@ async def test_fetch_defaults(
                     ],
                 },
                 "features": {
-                    "hg-push": {"enabled": True},
-                    "taskgraph-cron": {"enabled": False},
+                    "hg-push": True,
+                    "taskgraph-cron": False,
                 },
                 "is_try": True,
                 "github_enterprise": True,
@@ -191,8 +191,8 @@ async def test_fetch_defaults(
                     "targets": ["a", "b"],
                 },
                 "features": {
-                    "hg-push": {"enabled": True},
-                    "taskgraph-cron": {"enabled": False},
+                    "hg-push": True,
+                    "taskgraph-cron": False,
                 },
                 "is_try": False,
                 "parent_repo": "https://github.com/mozilla-releng/",
@@ -220,8 +220,8 @@ async def test_fetch_defaults(
                     ],
                 },
                 "features": {
-                    "hg-push": {"enabled": True},
-                    "taskgraph-cron": {"enabled": False},
+                    "hg-push": True,
+                    "taskgraph-cron": False,
                 },
                 "is_try": False,
                 "github_enterprise": True,
@@ -246,7 +246,7 @@ async def test_fetch_defaults(
                     "targets": ["a"],
                 },
                 "features": {
-                    "taskgraph-cron": {"enabled": True},
+                    "taskgraph-cron": True,
                 },
                 "repo_type": "git",
                 "repo": "https://github.com/mozilla-releng/cron-project",
@@ -263,7 +263,7 @@ async def test_fetch_defaults(
                     "targets": [{"target": "a", "bindings": []}],
                 },
                 "features": {
-                    "taskgraph-cron": {"enabled": True},
+                    "taskgraph-cron": True,
                 },
                 "is_try": False,
                 "github_enterprise": True,
@@ -307,10 +307,17 @@ def test_project_feature():
             "taskcluster-pull": True,
             "taskgraph-cron": False,
             "some-data": {"foo": "bar"},
+            "some-list": ["a"],
+            "empty-list": [],
             "sw-one": True,
             "off-two": False,
         },
     )
+    assert prj.features["some-list"] == ["a"]
+    assert prj.feature("some-list")
+    assert not prj.feature("empty-list")
+    assert prj.feature("some-*")
+    assert not prj.feature("some-list", key="foo")
     assert prj.feature("sw-*")
     assert prj.feature("task*")
     assert not prj.feature("off-*")
@@ -332,9 +339,13 @@ def test_project_enabled_features():
         repo_type="hg",
         access="scm_level_3",
         trust_domain="gecko",
-        features={"taskcluster-pull": True, "taskgraph-cron": False},
+        features={
+            "taskcluster-pull": True,
+            "taskgraph-cron": False,
+            "some-list": ["a"],
+        },
     )
-    assert prj.enabled_features == ["taskcluster-pull"]
+    assert prj.enabled_features == ["taskcluster-pull", "some-list"]
 
 
 @pytest.mark.parametrize(
@@ -762,3 +773,17 @@ def test_project_github_enterprise_defaults_to_true():
     )
     assert inside.github_enterprise
     assert not outside.github_enterprise
+
+
+def test_project_feature_invalid_value():
+    "Features must be a dict, list or boolean"
+    with pytest.raises(ValueError):
+        Project(
+            alias="prj",
+            branches=[{"name": "default"}],
+            repo="https://hg.mozilla.org/prj",
+            repo_type="hg",
+            access="scm_level_3",
+            trust_domain="gecko",
+            features={"bad": "string"},
+        )

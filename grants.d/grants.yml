@@ -50,6 +50,11 @@
 # * {level} (numeric level; not substituted if this repo has no numeric level)
 # * {repo_path} (path within repository (e.g. hg.mozilla.org or github.com, if repo is on that host)
 # * {trust_domain}
+# * {features} (the project's features; use Python format indexing to select values, e.g. {features[<name>][<key>]})
+#
+# Any substitution whose value is a list produces one scope per item, e.g. with
+# `foo: [a, b]`, `x:{foo}` grants `x:a` and `x:b`. Multiple list substitutions
+# in one scope produce every combination.
 #
 # ## User Groups
 #
