@@ -200,6 +200,8 @@ async def create_action_hooks(options):
     # Match the description prefix tc-admin gives the hooks it manages, or the
     # next apply would rewrite every hook made here.
     AppConfig.current().description_prefix = appconfig.description_prefix
+    # Only needed by the github client, which reads `require_github_tokens`.
+    AppConfig.current().options = {"--environment": "firefoxci"}
 
     os.chdir(str(pathlib.Path(__file__).parent.parent.parent))
     await create_action_hooks(
