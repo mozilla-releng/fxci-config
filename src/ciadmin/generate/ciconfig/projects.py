@@ -158,14 +158,9 @@ class Project:
             if level := _level_from_access(self.access):
                 self.branches[i] = attr.evolve(branch, level=level)
 
-        # Convert boolean features into a dict of the form {"enabled": <val>}
         for name, val in self.features.items():
-            if isinstance(val, dict):
-                val.setdefault("enabled", True)
-            elif isinstance(val, bool):
-                self.features[name] = {"enabled": val}
-            else:
-                raise ValueError(f"Feature {name} must be a dict or boolean")
+            if not isinstance(val, (bool, dict, list)):
+                raise ValueError(f"Feature {name} must be a dict, list or boolean")
 
         # action hooks are generated for the branches named here, never for a
         # bare `*`, so a project with only `*` would silently get none
@@ -211,25 +206,32 @@ class Project:
         else:
             raise KeyError(f"Project {alias} is not defined")
 
-    # The `features` property is designed for ease of use in yaml, with true and false
-    # values for each feature; the `feature()` and `enabled_features` attributes provide
-    # easier access for Python uses.
+    # The `features` property is designed for ease of use in yaml, with a boolean, dict
+    # or list value for each feature; the `feature()` and `enabled_features` attributes
+    # provide easier access for Python uses. A feature is enabled if its value is truthy.
 
-    def feature(self, feature, key="enabled"):
-        """Return True if this feature is enabled
+    def feature(self, feature, key=None):
+        """Return True if this feature is enabled.
 
-        A trailing `*` matches any feature with that prefix.
+        If ``key`` is given, return the value of ``key`` in a dict-valued feature
+        instead. A trailing `*` matches any feature with that prefix.
         """
+
+        def get(val):
+            if key is None:
+                return bool(val)
+            return val.get(key) if isinstance(val, dict) else None
+
         if feature.endswith("*"):
             return any(
-                val[key] for f, val in self.features.items() if glob_match([feature], f)
+                get(val) for f, val in self.features.items() if glob_match([feature], f)
             )
-        return feature in self.features and self.features[feature][key]
+        return get(self.features.get(feature, False))
 
     @property
     def enabled_features(self):
         "The list of enabled features"
-        return [f for f, val in self.features.items() if val["enabled"]]
+        return [f for f, val in self.features.items() if val]
 
     @property
     def level(self):

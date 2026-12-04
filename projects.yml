@@ -29,7 +29,8 @@
 #               read-only app cannot be installed on it and ci-admin reads it with the `GITHUB_TOKEN` from
 #               the environment instead of a token from the auth service. Defaults to true.
 # - `features` -- features that should be enabled for this project, as an object with boolean
-#                 values, defaulting to false
+#                 values, defaulting to false. A value may also be an object or a list carrying
+#                 extra data; the feature is enabled if the value is non-empty
 #   - 'is-trunk' -- Branches containing 'landed' code destined for nightly builds. These branches have a shared index
 #       that can be referenced by the tip revision on any push.
 #   - `hg-push` -- decision tasks run for pushes to this hg project's repository
