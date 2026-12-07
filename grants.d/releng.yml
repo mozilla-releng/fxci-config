@@ -143,6 +143,8 @@
     # We grant ability to create `gecko-t` tasks in the staging instance so we
     # can validate image changes before they land.
     - queue:create-task:low:gecko-t/*
+    # Integration tasks clone live mozilla-central tasks, which can use level-1 build pools.
+    - queue:create-task:low:gecko-1/*
     # Other misc scopes needed to run integration test tasks
     - docker-worker:feature:allowPtrace
     - docker-worker:capability:device:loopbackVideo
