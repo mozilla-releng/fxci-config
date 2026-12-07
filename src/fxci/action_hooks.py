@@ -79,8 +79,8 @@ async def make_decision_task_hooks(task_id):
     where any push can change `.taskcluster.yml`. The file is baked into the
     hooks as-is, so review it first.
 
-    The next apply deletes these hooks unless they were fired within
-    `HOOK_RETENTION_TIME`, so fire them soon after creating them.
+    Applies keep these hooks for `HOOK_MIN_RETENTION_TIME`, and after that
+    only while they were fired within `HOOK_MAX_RETENTION_TIME`.
     """
     projects = await Project.fetch_all()
     task = await _fetch_task(task_id)

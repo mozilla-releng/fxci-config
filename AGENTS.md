@@ -27,12 +27,13 @@ touching scopes, worker configs, or fxci-config itself.
 ## Verification
 
 Before committing, run `tc-admin diff` to preview the Taskcluster resources that would
-change. You need Taskcluster credentials with `auth:list-clients` scope and a GitHub
-token to avoid rate limits (see `README.md` "Initial Setup" for `GITHUB_TOKEN`).
+change. You need Taskcluster credentials with the `auth:list-clients` and
+`auth:audit-history:hook` scopes, and a GitHub token to avoid rate limits (see
+`README.md` "Initial Setup" for `GITHUB_TOKEN`).
 
 ```bash
 TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com \
-  taskcluster signin --scope auth:list-clients > $TMPDIR/tc-creds.sh
+  taskcluster signin --scope auth:list-clients --scope auth:audit-history:hook > $TMPDIR/tc-creds.sh
 source $TMPDIR/tc-creds.sh
 GITHUB_TOKEN=$(gh auth token) uv run tc-admin diff --environment firefoxci
 ```

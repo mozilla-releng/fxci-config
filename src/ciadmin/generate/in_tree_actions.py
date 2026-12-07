@@ -11,7 +11,7 @@ import textwrap
 import aiohttp
 import yaml
 from taskcluster import optionsFromEnvironment
-from taskcluster.aio import Hooks
+from taskcluster.aio import Auth, Hooks
 from taskcluster.exceptions import TaskclusterRestFailure
 from tcadmin.resources import Hook, Role
 from tcadmin.util.matchlist import Match, MatchList
@@ -26,10 +26,14 @@ from .ciconfig.actions import Action
 from .ciconfig.projects import Project
 
 # Any existing hooks that no longer correspond to active .taskcluster.yml files
-# will nonetheless be kept around until this time has passed since they were
-# last fired.  This ensures that any "popular" hooks stick around, for example
-# to support try jobs run against old revisions.
-HOOK_RETENTION_TIME = datetime.timedelta(days=60)
+# will be kept around for a period of time. Hooks that were never used will be
+# kept around for a short amount of time after they were created. This guards
+# against someone, eg: pushing to Try or opening a pull request after they are
+# no longer being generated. Hooks that have been fired will be kept around for
+# a longer period of time. This ensures that any "popular" hooks stick around,
+# for example to support try jobs run against old revisions.
+HOOK_MIN_RETENTION_TIME = datetime.timedelta(days=7)
+HOOK_MAX_RETENTION_TIME = datetime.timedelta(days=60)
 
 # The `in-tree-action`/`in-tree-pr-action` suffix keeps these namespaces from
 # overlapping other generators' hooks, so `--resources hooks` no longer
@@ -405,15 +409,36 @@ def make_hook(action, tcyml_content, tcyml_hash, projects, pr=False):
     )
 
 
-def should_retain_hook(hook_status, today):
-    # ignore if the hook has never been fired
+def should_retain_hook(hook_status, created_on, today):
+    # If the hook is still within the minimum retention period we obviously
+    # retain it.
+    if created_on is not None and today - created_on <= HOOK_MIN_RETENTION_TIME:
+        return True
+
     last_fire = hook_status.get("lastFire", {}).get("time")
+    # If it's outside of that period, and hasn't been fired, lose it.
     if last_fire is None:
         return False
 
-    # ignore if it's too old; do the arithmetic in days to avoid timezone issues
+    # If it hasn't been fired since the maximum retention time, lose it.
     last = datetime.datetime.fromisoformat(last_fire).date()
-    return today - last <= HOOK_RETENTION_TIME
+    return today - last <= HOOK_MAX_RETENTION_TIME
+
+
+async def hook_created_on(auth, hook):
+    created = []
+
+    def handler(response):
+        created.extend(
+            datetime.datetime.fromisoformat(entry["created"]).date()
+            for entry in response["auditHistory"]
+            if entry["actionType"] == "created"
+        )
+
+    await auth.getEntityHistory(
+        "hook", f"{hook.hookGroupId}/{hook.hookId}", paginationHandler=handler
+    )
+    return max(created, default=None)
 
 
 def make_hooks(actions, projects, hashed_tcymls):
@@ -515,6 +540,8 @@ async def update_resources(resources):
     # download all existing hooks and check the last time they were used
     today = datetime.date.today()
     hooks = Hooks(optionsFromEnvironment(), session=aiohttp_session())
+    auth = Auth(optionsFromEnvironment(), session=aiohttp_session())
+    can_read_audit_history = True
     interesting = MatchList(
         f"Hook=project-{trust_domain}/in-tree-action-.*"
         for trust_domain in trust_domains
@@ -540,7 +567,25 @@ async def update_resources(resources):
                 continue
 
             hookStatus = await hooks.getHookStatus(hook.hookGroupId, hook.hookId)
-            if not should_retain_hook(hookStatus, today):
+            created_on = today
+            # For real deploys we should always be able to read hook history,
+            # but it may not be the case in some contexts, eg: local generation.
+            # Regardless, the safe thing to do when unable to read hook history
+            # is save everything.
+            if can_read_audit_history:
+                try:
+                    created_on = await hook_created_on(auth, hook)
+                except TaskclusterRestFailure as e:
+                    if e.status_code != 403:
+                        raise
+                    can_read_audit_history = False
+                    print(
+                        "Cannot read hook audit history (auth:audit-history:hook); "
+                        "keeping every in-tree action hook that is no longer "
+                        "generated.",
+                        file=sys.stderr,
+                    )
+            if not should_retain_hook(hookStatus, created_on, today):
                 continue
 
             # we want to keep this hook, so we add it to the "generated"

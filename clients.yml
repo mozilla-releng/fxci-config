@@ -330,6 +330,7 @@ project/releng/fxci-config/fetch-firefoxci-artifacts:
 project/releng/fxci-config/generate:
   description: Used to run `tc-admin {generate|diff}` in mozilla-releng/fxci-config.
   scopes:
+    - auth:audit-history:hook
     - auth:list-clients
     - hooks:list-hooks:*
 project/releng/fxci-config/generate-trusted:
@@ -338,6 +339,7 @@ project/releng/fxci-config/generate-trusted:
     repositories, so it must not be reachable from a pull request by anyone
     outside the repository.
   scopes:
+    - auth:audit-history:hook
     - auth:list-clients
     - hooks:list-hooks:*
     # The `read` app only has read permissions to hand out, so `*` cannot
