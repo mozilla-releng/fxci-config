@@ -405,6 +405,17 @@ def make_hook(action, tcyml_content, tcyml_hash, projects, pr=False):
     )
 
 
+def should_retain_hook(hook_status, today):
+    # ignore if the hook has never been fired
+    last_fire = hook_status.get("lastFire", {}).get("time")
+    if last_fire is None:
+        return False
+
+    # ignore if it's too old; do the arithmetic in days to avoid timezone issues
+    last = datetime.datetime.fromisoformat(last_fire).date()
+    return today - last <= HOOK_RETENTION_TIME
+
+
 def make_hooks(actions, projects, hashed_tcymls):
     """
     Yield the action hooks for every `.taskcluster.yml` in `hashed_tcymls`, as
@@ -502,6 +513,7 @@ async def update_resources(resources):
             resources.add(role)
 
     # download all existing hooks and check the last time they were used
+    today = datetime.date.today()
     hooks = Hooks(optionsFromEnvironment(), session=aiohttp_session())
     interesting = MatchList(
         f"Hook=project-{trust_domain}/in-tree-action-.*"
@@ -527,15 +539,8 @@ async def update_resources(resources):
             if hook.id in added_hooks:
                 continue
 
-            # ignore if the hook has never been fired
             hookStatus = await hooks.getHookStatus(hook.hookGroupId, hook.hookId)
-            if "lastFire" not in hookStatus or "time" not in hookStatus["lastFire"]:
-                continue
-
-            # ignore if it's too old; do the arithmetic in days to avoid timezone issues
-            last = datetime.datetime.fromisoformat(hookStatus["lastFire"]["time"])
-            age = datetime.date.today() - last.date()
-            if age > HOOK_RETENTION_TIME:
+            if not should_retain_hook(hookStatus, today):
                 continue
 
             # we want to keep this hook, so we add it to the "generated"
