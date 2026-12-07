@@ -3072,6 +3072,7 @@ pools:
       - pool-group: nss-t
         suffix: alpha
         implementation: generic-worker/windows
+      - pool-group: enterprise-t
     config:
       image: win11a6425h2tester{suffix}
       implementation: '{implementation}'
