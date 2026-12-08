@@ -1,0 +1,124 @@
+# bugbug project grants (github.com/mozilla/ai-dev, migrated from community-tc)
+#
+# The project-bugbug hooks are created and updated by ai-dev's release task
+# (taskboot build-hook), not by fxci-config; their roles are defined here.
+
+# All ai-dev tasks.
+- grant:
+    - assume:project:bugbug/build
+    - queue:create-task:highest:proj-bugbug/*
+    - queue:create-task:project:bugbug
+    - queue:route:checks
+    - queue:route:statuses
+  to:
+    - roles:
+        - repo:github.com/mozilla/ai-dev:*
+
+- grant:
+    - docker-worker:cache:bugbug-*
+    - docker-worker:capability:privileged
+    - generic-worker:cache:bugbug-*
+    - generic-worker:capability:privileged
+  to:
+    - roles:
+        - project:bugbug/build
+
+- grant:
+    - secrets:get:project/bugbug/deploy
+  to:
+    - roles:
+        - project:bugbug/deploy
+
+# Releases (tags) deploy the images and update the `bugbug` hook. Assuming
+# hook-id:project-bugbug/bugbug also grants the `bugbug*` role below.
+- grant:
+    - assume:hook-id:project-bugbug/bugbug
+    - assume:project:bugbug/deploy
+    - hooks:modify-hook:project-bugbug/bugbug
+    - secrets:get:project/bugbug/integration
+  to:
+    - roles:
+        - repo:github.com/mozilla/ai-dev:tag:*
+
+# All hooks.
+- grant:
+    - queue:create-task:highest:proj-bugbug/*
+    - queue:create-task:project:bugbug
+    - queue:scheduler-id:-
+  to:
+    - roles:
+        - hook-id:project-bugbug/*
+
+# The data pipeline and the bugbug-* hooks it updates and triggers.
+- grant:
+    - assume:project:bugbug/build
+    - assume:project:bugbug/deploy
+    - auth:aws-s3:read-write:communitytc-bugbug/*
+    - hooks:trigger-hook:project-bugbug/bugbug*
+    - queue:route:index.project.bugbug.*
+    - queue:route:index.project.bugbug_annotate.*
+    - queue:route:notify.email.bugbug-team@mozilla.com.on-failed
+    - queue:route:notify.pulse.route.project.bugbug.*
+    - queue:route:project.bugbug.*
+    - secrets:get:project/bugbug/production
+  to:
+    - roles:
+        - hook-id:project-bugbug/bugbug*
+
+- grant:
+    - assume:hook-id:project-bugbug/bugbug-*
+    - hooks:modify-hook:project-bugbug/bugbug-*
+    - secrets:get:project/bugbug/integration
+  to:
+    - roles:
+        - hook-id:project-bugbug/bugbug
+
+# Worker pool roles (as in community-tc).
+- grant:
+    - auth:sentry:generic-worker
+  to:
+    - roles:
+        - worker-pool:proj-bugbug/*
+
+# Administration of bugbug's tasks, hooks, secrets and pools, as
+# project-admin:bugbug allowed on community-tc (where it was granted to
+# github-team:mozilla/ci-engineering-workflow-and-quality-tools), but limited
+# to bugbug, as for fuzzing.
+- grant:
+    - assume:repo-admin:github.com/mozilla/ai-dev:*
+    # bugbug's tasks (ai-dev sets projectId: bugbug on them)
+    - queue:cancel-task-in-project:bugbug
+    - queue:create-task:project:bugbug
+    - queue:rerun-task-in-project:bugbug
+    - queue:schedule-task-in-project:bugbug
+    - queue:create-task:highest:proj-bugbug/*
+    - queue:get-artifact:project/bugbug/*
+    # Hooks, which ai-dev's releases deploy
+    - assume:hook-id:project-bugbug/*
+    - hooks:modify-hook:project-bugbug/*
+    - hooks:trigger-hook:project-bugbug/*
+    # Secrets, whose values are set by hand
+    - secrets:get:project/bugbug/*
+    - secrets:set:project/bugbug/*
+    # Indexed artifacts and caches
+    - index:insert-task:project.bugbug.*
+    - index:insert-task:project.bugbug_annotate.*
+    - queue:route:index.project.bugbug.*
+    - queue:route:index.project.bugbug_annotate.*
+    - purge-cache:proj-bugbug/*
+    # Workers and pools
+    - queue:quarantine-worker:proj-bugbug/*
+    - worker-manager:create-worker:proj-bugbug/*
+    - worker-manager:manage-worker-pool:proj-bugbug/*
+    - worker-manager:provider:fxci-level1-gcp
+    - worker-manager:remove-worker:proj-bugbug/*
+  to:
+    - roles:
+        - project-admin:bugbug
+
+# Who administers bugbug (people.mozilla.org access group bugbug-developers)
+- grant:
+    - assume:project-admin:bugbug
+  to:
+    - roles:
+        - mozillians-group:bugbug-developers

@@ -36,6 +36,9 @@ managed = MatchList(
             ],
         ),
         r"Role=hook-id:project\-fuzzing/\*",
+        # The project-bugbug hooks are deployed by mozilla/ai-dev releases, but
+        # their roles are defined in grants.d/bugbug.yml.
+        r"Role=hook-id:project\-bugbug/.*",
     ]
 )
 
