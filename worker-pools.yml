@@ -3285,6 +3285,7 @@ pools:
       - pool-group: comm-t
       - pool-group: mozilla-t
       - pool-group: nss-t
+      - pool-group: enterprise-t
     email_on_error: true
     config:
       minCapacity: 0
@@ -3294,6 +3295,7 @@ pools:
           comm-t: 100
           mozilla-t: 100
           nss-t: 100
+          enterprise-t: 100
       implementation: generic-worker/linux-d2g
       # the "t2a" machine series is only available in the "a", "b", and "f" zones of the "us-central1" region.
       regions: [us-central1]
