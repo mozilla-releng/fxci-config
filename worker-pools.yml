@@ -260,6 +260,19 @@ meta:
   - &persistent-disk-20gb
     <<: *persistent-disk
     diskSizeGb: 20
+  # The Ubuntu 22.04 Wayland image (monopacker-ubuntu-2204-wayland) ships the Google Cloud
+  # Ops Agent with its default config, which sends host metrics and syslog to Cloud
+  # Monitoring / Logging from every VM. Stop it at boot until these pools move to 24.04
+  # (bug 2095582), whose image has no agent. Remove together with the 22.04 pools.
+  - &disable-ops-agent-metadata
+    items:
+      - key: startup-script
+        value: |
+          #!/bin/bash
+          # mask (not just stop) so the agent cannot start later in the boot
+          for unit in $(systemctl list-unit-files 'google-cloud-ops-agent*' --no-legend | cut -d' ' -f1); do
+            systemctl mask --now "$unit" || true
+          done
   - &scratch-disk
     autoDelete: true
     initializeParams:
@@ -1390,6 +1403,7 @@ pools:
           disks:
             - *persistent-disk-60gb
           machine_type: c2-standard-4
+          metadata: *disable-ops-agent-metadata
   - pool_id: '{pool-group}/t-linux-2204-wayland-relsre'
     description: Workers for Wayland on Ubuntu 22.04. Used by RelSRE to qualify images.
     owner: aerickson@mozilla.com
@@ -1613,6 +1627,7 @@ pools:
                 sourceImage: <image>
                 diskType: diskTypes/pd-balanced
           machine_type: c2-standard-8
+          metadata: *disable-ops-agent-metadata
   - pool_id: '{pool-group}/b-linux-v100-gpu-d2g'
     description: Worker for machine learning and other high GPU tasks
     owner: release+tc-workers@mozilla.com
