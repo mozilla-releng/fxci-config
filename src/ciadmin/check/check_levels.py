@@ -36,6 +36,10 @@ async def get_hg_repo_owner(project):
     return owner
 
 
+@pytest.mark.xfail(
+    reason="comm-autoland is owned by scm_conduit during git-hg-sync testing (bug 2091580)",
+    strict=True,
+)
 @pytest.mark.asyncio
 @with_aiohttp_session
 async def check_scopes_for_hg_repos():
