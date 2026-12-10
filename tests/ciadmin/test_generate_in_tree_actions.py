@@ -2,11 +2,14 @@
 # v. 2.0. If a copy of the MPL was not distributed with this file, You can
 # obtain one at http://mozilla.org/MPL/2.0/.
 
+import datetime
 import hashlib
 from unittest.mock import MagicMock
 
 import aiohttp
 import pytest
+from taskcluster.exceptions import TaskclusterRestFailure
+from tcadmin.resources import Hook, Resources
 
 from ciadmin.generate import in_tree_actions, tcyml
 from ciadmin.generate.ciconfig.actions import Action
@@ -472,3 +475,268 @@ def test_make_hooks(set_environment, features, expected):
     with set_environment("firefoxci"):
         hooks = in_tree_actions.make_hooks(actions, [example], hashed_tcymls)
         assert sorted(h.hookId for h in hooks) == expected
+
+
+# ---------------------------------------------------------------------------
+# hook retention
+# ---------------------------------------------------------------------------
+
+TODAY = datetime.date(2026, 12, 6)
+CURRENT_DESCRIPTION = (
+    "Action task generic at level 1, with `.taskcluster.yml` hash abc."
+)
+HISTORICAL_NOTE = "This hook is no longer current and is kept for historical purposes."
+MIN_DAYS = in_tree_actions.HOOK_MIN_RETENTION_TIME.days
+MAX_DAYS = in_tree_actions.HOOK_MAX_RETENTION_TIME.days
+NEVER_FIRED = {"lastFire": {"result": "no-fire"}}
+
+
+def api_hook(hook_group_id, hook_id, description=CURRENT_DESCRIPTION):
+    return {
+        "hookGroupId": hook_group_id,
+        "hookId": hook_id,
+        "metadata": {
+            "name": f"{hook_group_id}/{hook_id}",
+            "description": description,
+            "owner": "taskcluster-notifications@mozilla.com",
+            "emailOnError": True,
+        },
+        "schedule": [],
+        "bindings": [],
+        "task": {},
+        "triggerSchema": {},
+    }
+
+
+def days_ago(days, today=TODAY):
+    return today - datetime.timedelta(days=days)
+
+
+def timestamp(date):
+    return f"{date}T12:00:00.000Z"
+
+
+def fired(days, today=TODAY):
+    return {"lastFire": {"result": "success", "time": timestamp(days_ago(days, today))}}
+
+
+def audit_entry(action_type, date, entity_id="project-foo/hook"):
+    return {
+        "clientId": "project/releng/fxci-config/apply",
+        "actionType": action_type,
+        "created": timestamp(date),
+        "entityId": entity_id,
+        "entityType": "hook",
+    }
+
+
+@pytest.mark.parametrize(
+    "created_days_ago,status,expected",
+    (
+        pytest.param(0, NEVER_FIRED, True, id="created-today-never-fired"),
+        pytest.param(0, {}, True, id="created-today-no-status"),
+        pytest.param(MIN_DAYS, NEVER_FIRED, True, id="within-min-retention"),
+        pytest.param(MIN_DAYS + 1, NEVER_FIRED, False, id="past-min-retention"),
+        pytest.param(None, NEVER_FIRED, False, id="no-creation-date-never-fired"),
+        pytest.param(None, fired(MAX_DAYS), True, id="fired-within-max-retention"),
+        pytest.param(None, fired(MAX_DAYS + 1), False, id="fired-past-max-retention"),
+        pytest.param(
+            MIN_DAYS + 1, fired(1), True, id="past-min-retention-fired-recently"
+        ),
+        pytest.param(
+            MIN_DAYS,
+            fired(MAX_DAYS + 1),
+            True,
+            id="within-min-retention-fired-long-ago",
+        ),
+    ),
+)
+def test_should_retain_hook(created_days_ago, status, expected):
+    created_on = None if created_days_ago is None else days_ago(created_days_ago)
+    assert in_tree_actions.should_retain_hook(status, created_on, TODAY) is expected
+
+
+class FakeAuth:
+    def __init__(self, pages=None, error=None):
+        self.pages = pages or {}
+        self.error = error
+        self.calls = []
+
+    async def getEntityHistory(self, entity_type, entity_id, paginationHandler):
+        self.calls.append((entity_type, entity_id))
+        if self.error:
+            raise self.error
+        for page in self.pages.get(entity_id, [{"auditHistory": []}]):
+            paginationHandler(page)
+
+
+@pytest.mark.asyncio
+async def test_hook_created_on_uses_latest_creation_across_pages(set_environment):
+    entity_id = "project-foo/in-tree-action-1-generic/abc"
+    auth = FakeAuth(
+        {
+            entity_id: [
+                {
+                    "auditHistory": [
+                        audit_entry("created", days_ago(20)),
+                        audit_entry("deleted", days_ago(10)),
+                    ],
+                    "continuationToken": "next",
+                },
+                {
+                    "auditHistory": [
+                        audit_entry("created", days_ago(5)),
+                        audit_entry("updated", days_ago(1)),
+                    ]
+                },
+            ]
+        }
+    )
+    with set_environment("firefoxci"):
+        hook = Hook.from_api(api_hook("project-foo", "in-tree-action-1-generic/abc"))
+    assert await in_tree_actions.hook_created_on(auth, hook) == days_ago(5)
+    assert auth.calls == [("hook", entity_id)]
+
+
+@pytest.mark.asyncio
+async def test_hook_created_on_without_a_creation_event(set_environment):
+    entity_id = "project-foo/in-tree-action-1-generic/abc"
+    auth = FakeAuth(
+        {entity_id: [{"auditHistory": [audit_entry("updated", days_ago(1))]}]}
+    )
+    with set_environment("firefoxci"):
+        hook = Hook.from_api(api_hook("project-foo", "in-tree-action-1-generic/abc"))
+    assert await in_tree_actions.hook_created_on(auth, hook) is None
+
+
+class FakeHooks:
+    def __init__(self, hooks, statuses):
+        self.hooks = hooks
+        self.statuses = statuses
+
+    async def listHooks(self, hook_group_id):
+        if hook_group_id not in self.hooks:
+            raise TaskclusterRestFailure("not found", None, status_code=404)
+        return {"hooks": self.hooks[hook_group_id]}
+
+    async def getHookStatus(self, hook_group_id, hook_id):
+        return self.statuses.get(f"{hook_group_id}/{hook_id}", NEVER_FIRED)
+
+
+@pytest.fixture
+def run_update_resources(set_environment, projects, mock_ciconfig_file, monkeypatch):
+    projects(example=GIT_PROJECT)
+    mock_ciconfig_file(
+        "actions.yml",
+        [{"trust_domain": "foo", "levels": [1], "action_perms": ["generic"]}],
+    )
+
+    async def hash_taskcluster_ymls():
+        return {"example": {"main": {**entry(MAIN, 3), "alias": "example"}}}
+
+    monkeypatch.setattr(in_tree_actions, "hash_taskcluster_ymls", hash_taskcluster_ymls)
+    monkeypatch.setattr(in_tree_actions, "aiohttp_session", lambda: None)
+
+    async def run(fake_hooks, fake_auth):
+        monkeypatch.setattr(in_tree_actions, "Hooks", lambda *a, **kw: fake_hooks)
+        monkeypatch.setattr(in_tree_actions, "Auth", lambda *a, **kw: fake_auth)
+        with set_environment("firefoxci"):
+            resources = Resources(managed=in_tree_actions.managed)
+            await in_tree_actions.update_resources(resources)
+            return {r.hookId: r for r in resources if isinstance(r, Hook)}
+
+    return run
+
+
+@pytest.mark.asyncio
+async def test_update_resources_retires_action_hooks(run_update_resources):
+    today = datetime.date.today()
+    current = tcyml_hash(MAIN)
+
+    def created(hook_id, days):
+        entity_id = f"project-foo/{hook_id}"
+        return {
+            entity_id: [
+                {"auditHistory": [audit_entry("created", days_ago(days, today))]}
+            ]
+        }
+
+    fake_hooks = FakeHooks(
+        {
+            "project-foo": [
+                api_hook("project-foo", f"in-tree-action-1-generic/{current}"),
+                api_hook("project-foo", "in-tree-action-1-generic/new"),
+                api_hook("project-foo", "in-tree-action-1-generic/expired"),
+                api_hook(
+                    "project-foo",
+                    "in-tree-action-1-generic/fired",
+                    f"{CURRENT_DESCRIPTION}\n\n{HISTORICAL_NOTE}",
+                ),
+                api_hook("project-foo", "some-other-hook"),
+            ]
+        },
+        {"project-foo/in-tree-action-1-generic/fired": fired(0, today)},
+    )
+    fake_auth = FakeAuth(
+        {
+            **created("in-tree-action-1-generic/new", 1),
+            **created("in-tree-action-1-generic/expired", MIN_DAYS + 1),
+        }
+    )
+
+    hooks = await run_update_resources(fake_hooks, fake_auth)
+
+    assert sorted(hooks) == [
+        f"in-tree-action-1-generic/{current}",
+        "in-tree-action-1-generic/fired",
+        "in-tree-action-1-generic/new",
+    ]
+    for hook_id in ("new", "fired"):
+        description = hooks[f"in-tree-action-1-generic/{hook_id}"].description
+        assert description.endswith(HISTORICAL_NOTE)
+        assert description.count("no longer current") == 1
+    assert (
+        "no longer current"
+        not in hooks[f"in-tree-action-1-generic/{current}"].description
+    )
+
+
+@pytest.mark.asyncio
+async def test_update_resources_keeps_hooks_without_audit_history_access(
+    run_update_resources, capsys
+):
+    fake_hooks = FakeHooks(
+        {
+            "project-foo": [
+                api_hook("project-foo", "in-tree-action-1-generic/one"),
+                api_hook("project-foo", "in-tree-action-1-generic/two"),
+            ]
+        },
+        {},
+    )
+    fake_auth = FakeAuth(
+        error=TaskclusterRestFailure("insufficient scopes", None, status_code=403)
+    )
+
+    hooks = await run_update_resources(fake_hooks, fake_auth)
+
+    assert "in-tree-action-1-generic/one" in hooks
+    assert "in-tree-action-1-generic/two" in hooks
+    assert len(fake_auth.calls) == 1
+    assert capsys.readouterr().err.count("auth:audit-history:hook") == 1
+
+
+@pytest.mark.asyncio
+async def test_update_resources_propagates_other_audit_history_errors(
+    run_update_resources,
+):
+    fake_hooks = FakeHooks(
+        {"project-foo": [api_hook("project-foo", "in-tree-action-1-generic/one")]},
+        {},
+    )
+    fake_auth = FakeAuth(
+        error=TaskclusterRestFailure("server error", None, status_code=500)
+    )
+
+    with pytest.raises(TaskclusterRestFailure):
+        await run_update_resources(fake_hooks, fake_auth)
