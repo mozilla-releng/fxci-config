@@ -339,6 +339,10 @@ project-engwf/reviewer-assignment-{mode}:
       env: staging
       routing_key_prefix: primary.mozilla-conduit.lando
       priority: low
+    - mode: staging-reviewer-selector
+      env: staging
+      routing_key_prefix: primary.mozilla-conduit.reviewer-selector
+      priority: low
     - mode: development
       env: development
       routing_key_prefix: primary.mozilla-conduit.ff-test
