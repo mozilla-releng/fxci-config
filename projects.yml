@@ -1194,6 +1194,7 @@ winsign:
     - name: main
       level: 1
   trust_domain: releng
+  trust_project: winsign
   features:
     github-pull-request:
       policy: public_restricted
