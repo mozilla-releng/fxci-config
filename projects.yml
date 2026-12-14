@@ -1405,6 +1405,8 @@ staging-adhoc-signing:
     adhoc-roles: true
     taskgraph-actions: true
     github-taskgraph: true
+    scriptworker-mac-signing: true
+    scriptworker-signing: true
     github-pull-request:
       policy: public_restricted
 
@@ -1420,6 +1422,8 @@ adhoc-signing:
     adhoc-roles: true
     taskgraph-actions: true
     github-taskgraph: true
+    scriptworker-mac-signing: true
+    scriptworker-signing: true
     github-pull-request:
       policy: public_restricted
 
