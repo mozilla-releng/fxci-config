@@ -3686,10 +3686,8 @@ pools:
               advancedMachineFeatures:
                 enableNestedVirtualization: true
           # 60 GB boot disk only: the tceng image doesn't mount a local SSD.
-          default:
-            - disks:
-                - *persistent-disk-60gb
-              machine_type: n2-standard-4
+          # Same shape as proj-fuzzing/ci (same image and implementation).
+          default: [*c3d-standard-4-60gb]
 
   - pool_id: proj-fuzzing/ci
     description: Fuzzing CI pool
