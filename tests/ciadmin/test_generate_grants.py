@@ -788,6 +788,15 @@ class TestAddScopesForOrgWideWildcard:
         )
         assert add_scope.added == set([("repo:github.com/mozilla/*", "sc")])
 
+    def test_jobs_excluding_untrusted_pull_requests_skip_wildcard_role(self, add_scope):
+        grantee = ProjectGrantee(
+            feature="trust-domain-scopes", job=["branch:*", "pull-request:trusted"]
+        )
+        grants.add_scopes_for_projects(
+            Grant(scopes=["sc"], grantees=[grantee]), grantee, add_scope, self.projects
+        )
+        assert add_scope.added == set()
+
 
 class TestAddScopesForGithubPush:
     def test_grant_to_all_branches(self, add_scope, sample_projects):

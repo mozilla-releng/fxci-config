@@ -145,17 +145,6 @@ def add_scopes_for_projects(grant, grantee, add_scope, projects):
 
         pr_policy = (project.feature("github-pull-request", key="policy") or "").strip()
 
-        # When the project's role_prefix ends with a wildcard itself (eg.
-        # `repo:github.com/mozilla/*`), it already encompasses pull-request
-        # roles. Therefore we need to skip granting to this project if
-        # grantee.include_pull_requests is False.
-        if (
-            project.role_prefix.endswith("*")
-            and pr_policy
-            and not grantee.include_pull_requests
-        ):
-            continue
-
         if "*" in non_branch_jobs and project.repo_type == "git":
             # Github mixes pull-requests and other tasks under the same role
             # prefix, so a bare `*` job role also applies to pull-requests via
@@ -222,6 +211,18 @@ def add_scopes_for_projects(grant, grantee, add_scope, projects):
             non_branch_jobs.discard("pull-request:trusted")
         elif pr_policy.startswith("collaborators"):
             non_branch_jobs.discard("pull-request:untrusted")
+
+        # A wildcard role_prefix (eg. `repo:github.com/mozilla/*`) is one role
+        # that also matches the project's pull-request roles, so only grant to
+        # it if the grant reaches every pull request the policy allows.
+        if project.role_prefix.endswith("*") and pr_policy:
+            pr_jobs = {"pull-request:trusted", "pull-request:untrusted"}
+            if pr_policy == "public":
+                pr_jobs = {"pull-request:untrusted"}
+            elif pr_policy.startswith("collaborators"):
+                pr_jobs = {"pull-request:trusted"}
+            if not pr_jobs <= non_branch_jobs:
+                continue
 
         # sort the jobs so that roles are always generated in the same order,
         # regardless of the iteration order of the sets above

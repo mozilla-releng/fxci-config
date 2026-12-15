@@ -62,6 +62,8 @@
   to:
     - project:
         alias: shipit
+        # Secrets are granted everywhere _except_ untrusted pull requests
+        job: [action:*, branch:*, cron:*, pr-action:*, pull-request:trusted, release:*]
 
 # - tooltool specific roles
 - grant:

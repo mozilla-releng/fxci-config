@@ -1353,6 +1353,8 @@
   to:
     - project:
         feature: github-private-repo
+        # Secrets are granted everywhere _except_ untrusted pull requests
+        job: [action:*, branch:*, cron:*, pr-action:*, pull-request:trusted, release:*]
 
 - grant:
     - project:mobile:{trust_project}:releng:signing:cert:release-signing
