@@ -37,3 +37,62 @@ TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com \
 source $TMPDIR/tc-creds.sh
 GITHUB_TOKEN=$(gh auth token) uv run tc-admin diff --environment firefoxci
 ```
+
+## Common review pitfalls
+
+These come up again and again in review. `tc-admin check` enforces the ones
+naming a check; the rest need judgement.
+
+### Scopes and grants
+
+- Grant the narrowest scope that works. Avoid wildcards like `notify:email:*`,
+  `queue:route:notify.*` or `queue:create-task:*:<trust-domain>-*`: name the
+  address, route or pool, and keep the level in pool and scheduler ids.
+- A `project:` grantee without `job:` reaches every job, pull requests included.
+  Untrusted pull requests must not get secrets, private artifacts or elevated
+  workers (`check_untrusted_pull_requests_get_no_sensitive_scopes`).
+- Level 1 contexts (try, pull requests, level 1 branches) must not reach level 3
+  pools (`check_level_1_cannot_create_level_3_tasks`), release signing or level 3
+  secrets.
+- Before adding a grant, look for the scope in `grants.d/` and in the generated
+  role. Don't repeat what a feature like `trust-domain-scopes` already gives
+  (`check_no_grants_redundant_with_features`); if a block with the same scopes
+  exists, add the grantee to its `to:`. Two blocks may share a scope when each
+  needs it for its own reason.
+- Put grants for one trust domain in `grants.d/<trust-domain>.yml`, not
+  `grants.d/grants.yml`.
+- Grant to groups, not individual `login-identity:` roles.
+- When granting to `branch:*`, consider whether `action:*`, `cron:*` and
+  `pr-action:*` need it too. When removing a client, hook or pool, remove the
+  grants only it used.
+- Some scopes come in pairs: `hooks:get-trigger-token` with
+  `hooks:reset-trigger-token`, and signing worker types with their
+  `releng:signing:cert:` scopes.
+
+### Hooks
+
+- Scopes a hook template uses must be in the hook's `scopes` in `hooks.yml`
+  (`check_hook_task_scopes_are_granted`).
+- Update `trigger_schema` when the payload changes, and check the rendered hook
+  with `tc-admin diff --grep <hook-id>`.
+- Don't rename hook ids, project aliases or index routes without checking who
+  uses them.
+
+### Worker pools
+
+- In new pool ids, put `{suffix}` last (gecko taskgraph expects it there) and
+  leave machine types out of the name.
+- Only use regions with hg clonebundles for pools whose tasks clone from hg.
+- Back changes to `maxCapacity`, machine type or disk with measurements. Check
+  `git log -S` before raising a capacity someone lowered on purpose.
+
+### The pull request
+
+- One change per pull request; no unrelated edits.
+- Link a bug or explain why in the commit message. Keep the title and
+  description short and make sure they match the diff.
+- Keep comments short and accurate, and put history in the commit message.
+  Don't state platform behaviour you haven't checked.
+- Read the `tc-admin diff` before asking for review and explain anything
+  unexpected, especially deletions. A refactor should produce no diff.
+- Don't add helpers, cleanup code or tests nobody asked for.
