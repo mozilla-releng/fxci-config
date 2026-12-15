@@ -721,6 +721,7 @@ enterprise-firefox:
     github-pull-request:
       policy: collaborators
     pr-actions: true
+    scriptworker-shipit: true
     scriptworker-signing: true
     taskgraph-actions: true
     taskgraph-cron: true
