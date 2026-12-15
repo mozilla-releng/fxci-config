@@ -28,6 +28,7 @@ async def make_hook(project: Project, branch) -> Hook:
         task_template,
         {
             "level": branch.level,
+            "branch": branch.name,
             "trust_domain": project.trust_domain,
             "hookGroupId": hookGroupId,
             "hookId": hookId,

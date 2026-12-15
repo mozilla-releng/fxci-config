@@ -11,7 +11,7 @@ from ciadmin.generate.ciconfig.projects import Project
 
 SIMPLE_TEMPLATE = {
     "schedulerId": "${trust_domain}-level-${level}",
-    "scopes": ["assume:${project_role_prefix}:branch:*"],
+    "scopes": ["assume:${project_role_prefix}:branch:${branch}"],
 }
 
 GIT_PROJECT = Project(
@@ -50,7 +50,9 @@ async def test_make_hook(mock_ciconfig_file):
 
     assert hook.hookGroupId == "git-push"
     assert hook.hookId == "mozilla/myproject/main"
-    assert "assume:repo:github.com/mozilla/myproject:branch:*" in hook.task["scopes"]
+    assert hook.task["scopes"] == [
+        "assume:repo:github.com/mozilla/myproject:branch:main"
+    ]
 
     schema = hook.triggerSchema
     assert schema["type"] == "object"

@@ -7,6 +7,7 @@
 # context values for the first rendering are:
 #
 #  - level -- branch level
+#  - branch -- branch name
 #  - trust_domain -- project's trust domain
 #  - hookGroupId / hookId -- hook identifiers
 #  - project_repo -- repository URL
@@ -26,7 +27,7 @@ schedulerId: ${trust_domain}-level-${level}
 deadline: {$$fromNow: 30 minutes}
 expires: {$$fromNow: 3 days}
 scopes:
-  - assume:${project_role_prefix}:branch:*
+  - assume:${project_role_prefix}:branch:${branch}
 routes:
   - index.git-push.v1.${alias}.revision.$${payload.sha}
 payload:
