@@ -142,6 +142,15 @@
         level: 3
         job: [action:release-promotion]
 
+- grant:
+    - project:{trust_domain}:releng:ship-it:server:production
+    - project:{trust_domain}:releng:ship-it:action:create-new-release
+  to:
+    - project:
+        alias: enterprise-firefox
+        level: 3
+        job: [cron:daily-releases-enterprise]
+
 # Bug 2013033: project maintenance scopes for enterprise-developers
 # Bug 2066147: release-promotion scopes
 - grant:
