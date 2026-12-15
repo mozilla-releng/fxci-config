@@ -3157,16 +3157,16 @@ pools:
       - pool-group: mozilla-t
       - pool-group: nss-t
       - pool-group: enterprise-t
-      # D2G / Intel / noscratch
+      # D2G / AMD 4 vCPU / noscratch (mostly esr115 Linux tests, bug 2105878)
       - pool-group: gecko-t
         suffix: 'docker-noscratch'
-        instance_types: [*c2-standard-4]
+        instance_types: [*c3d-standard-4]
       - pool-group: comm-t
         suffix: 'docker-noscratch'
-        instance_types: [*c2-standard-4]
+        instance_types: [*c3d-standard-4]
       - pool-group: mozilla-t
         suffix: 'docker-noscratch'
-        instance_types: [*c2-standard-4]
+        instance_types: [*c3d-standard-4]
       # D2G / AMD
       - pool-group: gecko-t
         suffix: 'docker-amd'
@@ -3243,7 +3243,7 @@ pools:
         instance_types: [*c3d-standard-4]
       - pool-group: enterprise-t
         suffix: 'docker-noscratch'
-        instance_types: [*c2-standard-4]
+        instance_types: [*c3d-standard-4]
     email_on_error: true
     config:
       minCapacity: 0
