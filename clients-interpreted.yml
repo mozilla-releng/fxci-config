@@ -36,7 +36,6 @@
               - queue:seal-task-group:project-{trust_domain}-level-1/*
   for:
       - project:
-            level: 1
             feature: [scriptworker-shipit]
 
 - client:
@@ -75,7 +74,6 @@
               - hooks:trigger-hook:project-{trust_domain}/in-tree-action-1-merge-automation/*
   for:
       - project:
-            level: 1
             feature: [scriptworker-shipit, merge-automation]
 
 - client:
