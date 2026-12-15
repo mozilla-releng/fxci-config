@@ -1661,6 +1661,46 @@ pools:
                 diskType: diskTypes/pd-balanced
           machine_type: c2-standard-8
           metadata: *disable-ops-agent-metadata
+  # Trial of the Ubuntu 22.04 Wayland test pools on AMD C3D instead of Intel C2, same image and
+  # worker config. Select it on try with
+  # `--worker-suffix t-linux-wayland=-alpha --worker-suffix t-linux-xlarge-wayland=-alpha`.
+  # C3D has no pd-standard, so both use pd-balanced. Remove once the main pools are switched.
+  - pool_id: 'gecko-t/t-linux{size}-2204-wayland-alpha'
+    variants:
+      - size: ''
+      - size: '-xlarge'
+    description: Trial of the Wayland on Ubuntu 22.04 test workers on AMD C3D
+    owner: release+tc-workers@mozilla.com
+    email_on_error: false
+    provider_id: fxci-level1-gcp
+    config:
+      worker-config:
+        genericWorker:
+          config:
+            enableInteractive: true  # ok for l1, but not ok for l3?
+      minCapacity: 0
+      maxCapacity: 50
+      implementation: generic-worker/worker-runner-linux-multi
+      regions: *default-gcp-regions
+      image: monopacker-ubuntu-2204-wayland
+      instance_types:
+        by-size:
+          '-xlarge':
+            - disks:
+                - <<: *persistent-disk-60gb
+                  initializeParams:
+                    sourceImage: <image>
+                    diskType: diskTypes/pd-balanced
+              machine_type: c3d-standard-8
+              metadata: *disable-ops-agent-metadata
+          default:
+            - disks:
+                - <<: *persistent-disk-60gb
+                  initializeParams:
+                    sourceImage: <image>
+                    diskType: diskTypes/pd-balanced
+              machine_type: c3d-standard-4
+              metadata: *disable-ops-agent-metadata
   - pool_id: '{pool-group}/b-linux-v100-gpu-d2g'
     description: Worker for machine learning and other high GPU tasks
     owner: release+tc-workers@mozilla.com
