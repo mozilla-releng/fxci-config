@@ -19,7 +19,8 @@ def check_hook_task_scopes_are_granted(generated, generated_resolver):
     Ensures each hook's role grants the scopes its task asks for, otherwise
     the task can't be created when the hook fires. Scopes added to a hook
     template must also be listed in that hook's `scopes` in hooks.yml.
-    Scopes that JSON-e renders when the hook fires aren't checked.
+    Scopes that JSON-e renders when the hook fires aren't checked, nor are
+    templates wrapped in JSON-e operators other than `$merge`.
     """
     missing = {}
     for hook in generated.filter("Hook=.*"):

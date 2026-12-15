@@ -489,7 +489,9 @@ async def check_no_grants_redundant_with_features():
     from_features = set()
     for grant in grants:
         features = [g for g in grant.grantees if is_feature(g)]
-        if features:
+        # A feature grant limited to some environments doesn't make a grant
+        # redundant: the other environments still need it.
+        if features and not grant.environments:
             from_features |= given(attr.evolve(grant, grantees=features))
 
     redundant = set()
@@ -533,24 +535,50 @@ UNTRUSTED_PR_ALLOWED = {
 }
 
 
-def check_untrusted_pull_requests_get_no_sensitive_scopes(
+def _is_denied_for_untrusted_prs(scope):
+    if scope in UNTRUSTED_PR_ALLOWED:
+        return False
+    if scope.startswith(UNTRUSTED_PR_DENIED_PREFIXES):
+        return True
+    # A wildcard like `secrets:*` covers the denied prefixes too.
+    return scope.endswith("*") and any(
+        prefix.startswith(scope[:-1]) for prefix in UNTRUSTED_PR_DENIED_PREFIXES
+    )
+
+
+@pytest.mark.asyncio
+async def check_untrusted_pull_requests_get_no_sensitive_scopes(
     generated, generated_resolver
 ):
     """
-    Ensures `pull-request-untrusted` roles, which anyone who can open a pull
-    request reaches, get no secrets, private artifacts or elevated workers.
+    Ensures the roles that anyone who can open a pull request reaches get no
+    secrets, private artifacts or elevated workers: `:pull-request-untrusted`
+    roles, the `:pull-request` role of projects with the `public` policy, and
+    the pull requests of org-wide projects' repos.
     A grant without `job:` reaches these roles too.
     """
-    insecure = defaultdict(set)
-    for role in generated.filter("Role=.*"):
-        if not role.roleId.endswith(":pull-request-untrusted"):
+    projects = await Project.fetch_all()
+    untrusted = {
+        role.roleId
+        for role in generated.filter("Role=.*")
+        if role.roleId.endswith(":pull-request-untrusted")
+    }
+    for project in projects:
+        policy = (project.feature("github-pull-request", key="policy") or "").strip()
+        if policy not in ("public", "public_restricted"):
             continue
-        for scope in generated_resolver.expandScopes([f"assume:{role.roleId}"]):
-            if (
-                scope.startswith(UNTRUSTED_PR_DENIED_PREFIXES)
-                and scope not in UNTRUSTED_PR_ALLOWED
-            ):
-                insecure[role.roleId].add(scope)
+        suffix = "pull-request" if policy == "public" else "pull-request-untrusted"
+        if project.role_prefix.endswith("*"):
+            # An org-wide project also covers repos with no project of their own.
+            untrusted.add(f"{project.role_prefix[:-1]}any-repo:{suffix}")
+        elif policy == "public":
+            untrusted.add(f"{project.role_prefix}:{suffix}")
+
+    insecure = defaultdict(set)
+    for roleId in untrusted:
+        for scope in generated_resolver.expandScopes([f"assume:{roleId}"]):
+            if _is_denied_for_untrusted_prs(scope):
+                insecure[roleId].add(scope)
 
     if insecure:
         print("Untrusted pull requests are granted sensitive scopes:")
@@ -564,9 +592,9 @@ async def check_level_1_cannot_create_level_3_tasks(
     generated, generated_resolver, queue_priorities
 ):
     """
-    Ensures no level 1 context can create tasks in a level 3 worker pool,
-    including through wildcards like `queue:create-task:*:gecko-*` that
-    `check_insecure_grants` doesn't match.
+    Ensures no level 1 context can create tasks in a `<trust-domain>-3/*`
+    worker pool, including through wildcards like `queue:create-task:*:gecko-*`
+    that `check_insecure_grants` doesn't match.
     """
     projects = await Project.fetch_all()
     is_level_1 = _level_1_matcher(projects)

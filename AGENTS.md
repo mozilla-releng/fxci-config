@@ -49,11 +49,12 @@ naming a check; the rest need judgement.
   `queue:route:notify.*` or `queue:create-task:*:<trust-domain>-*`: name the
   address, route or pool, and keep the level in pool and scheduler ids.
 - A `project:` grantee without `job:` reaches every job, pull requests included.
-  Untrusted pull requests must not get secrets, private artifacts or elevated
-  workers (`check_untrusted_pull_requests_get_no_sensitive_scopes`).
+  Pull requests anyone can open (untrusted ones, or all of them under the
+  `public` policy) must not get secrets, private artifacts or elevated workers
+  (`check_untrusted_pull_requests_get_no_sensitive_scopes`).
 - Level 1 contexts (try, pull requests, level 1 branches) must not reach level 3
-  pools (`check_level_1_cannot_create_level_3_tasks`), release signing or level 3
-  secrets.
+  pools (`check_level_1_cannot_create_level_3_tasks` covers `<trust-domain>-3/*`),
+  release signing or level 3 secrets.
 - Before adding a grant, look for the scope in `grants.d/` and in the generated
   role. Don't repeat what a feature like `trust-domain-scopes` already gives
   (`check_no_grants_redundant_with_features`); if a block with the same scopes
