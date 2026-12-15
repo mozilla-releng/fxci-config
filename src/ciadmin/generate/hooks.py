@@ -103,10 +103,6 @@ def generate_hook_variants(hooks):
                 for s in hook.scopes + variant.get("extra_scopes", [])
             ]
 
-            # Explicitly add the anonymous role to avoid scope errors fetching
-            # public/github/customCheckRunText.md (which TC Github looks for).
-            scopes.append("assume:anonymous")
-
             bindings = [
                 {f: b[f].format(**attributes) for f in b} for b in hook.bindings
             ]
