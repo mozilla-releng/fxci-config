@@ -62,7 +62,7 @@ naming a check; the rest need judgement.
   needs it for its own reason.
 - Put grants for one trust domain in `grants.d/<trust-domain>.yml`, not
   `grants.d/grants.yml`.
-- Grant to groups, not individual `login-identity:` roles.
+- Prefer granting to groups over individual `login-identity:` roles.
 - When granting to `branch:*`, consider whether `action:*`, `cron:*` and
   `pr-action:*` need it too. When removing a client, hook or pool, remove the
   grants only it used.
@@ -84,8 +84,9 @@ naming a check; the rest need judgement.
 - In new pool ids, put `{suffix}` last (gecko taskgraph expects it there) and
   leave machine types out of the name.
 - Only use regions with hg clonebundles for pools whose tasks clone from hg.
-- Back changes to `maxCapacity`, machine type or disk with measurements. Check
-  `git log -S` before raising a capacity someone lowered on purpose.
+- Say why `maxCapacity`, machine type or disk changes are needed, linking the
+  bug or data behind them. Check `git log -S` before raising a capacity someone
+  lowered on purpose.
 
 ### The pull request
 
