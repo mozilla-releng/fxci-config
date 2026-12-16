@@ -247,14 +247,14 @@ ronin_t_windows11_64_2009:
 gw-ubuntu-24-04:
   worker-type-metadata:
     machine-setup:
-      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/5120e7708d9683fe0203cae47cbcd991b50b9930/scripts/linux/tceng/generic-worker-ubuntu-24-04.sh
-  fxci-level1-gcp: projects/taskcluster-imaging/global/images/generic-worker-ubuntu-24-04-ce8641ad0d99466f91d1
+      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/cbf18948d0e7b8774ca8df597353c183c531cc30/scripts/linux/tceng/generic-worker-ubuntu-24-04.sh
+  fxci-level1-gcp: projects/taskcluster-imaging/global/images/generic-worker-ubuntu-24-04-5e09d7aeefb94d109662
 
 gw-ubuntu-24-04-arm64:
   worker-type-metadata:
     machine-setup:
-      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/5120e7708d9683fe0203cae47cbcd991b50b9930/scripts/linux/tceng/generic-worker-ubuntu-24-04.sh
-  fxci-level1-gcp: projects/taskcluster-imaging/global/images/generic-worker-ubuntu-24-04-arm64-3232c3287fc84d5f9a2b
+      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/cbf18948d0e7b8774ca8df597353c183c531cc30/scripts/linux/tceng/generic-worker-ubuntu-24-04.sh
+  fxci-level1-gcp: projects/taskcluster-imaging/global/images/generic-worker-ubuntu-24-04-arm64-9497bd7c63db4e2bbbbe
 
 gw-ubuntu-24-04-staging:
   worker-type-metadata:
@@ -273,26 +273,26 @@ gw-ubuntu-24-04-arm64-staging:
 gw-win2022-gpu:
   worker-type-metadata:
     machine-setup:
-      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/5120e7708d9683fe0203cae47cbcd991b50b9930/scripts/windows/tceng/generic-worker-win2022.ps1
+      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/cbf18948d0e7b8774ca8df597353c183c531cc30/scripts/windows/tceng/generic-worker-win2022.ps1
   azure2:
     version: NA
     resource_group: rg-packer-worker-images
     sbom: false
-    east-us: imageset-1ae498c4085949748ba0-eastus
-    east-us-2: imageset-115e3c9f99b04af9b777-eastus2
-    south-central-us: imageset-2d2994e2c1e64053b36b-southcentralus
-    west-us-2: imageset-1678d7555356481284e0-westus2
+    east-us: imageset-f81baf12e3714a649a83-eastus
+    east-us-2: imageset-90a7db4392c94d74b358-eastus2
+    south-central-us: imageset-53bf25c462e246b8b367-southcentralus
+    west-us-2: imageset-a76a9d7742cc44f99c31-westus2
 
 gw-win2022:
   worker-type-metadata:
     machine-setup:
-      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/5120e7708d9683fe0203cae47cbcd991b50b9930/scripts/windows/tceng/generic-worker-win2022.ps1
+      script: https://raw.githubusercontent.com/mozilla-platform-ops/worker-images/cbf18948d0e7b8774ca8df597353c183c531cc30/scripts/windows/tceng/generic-worker-win2022.ps1
   azure2:
     version: NA
     resource_group: rg-packer-worker-images
     sbom: false
-    central-us: imageset-5194381a40764c6e9ad8-centralus
-    east-us: imageset-4abe2f2064ad452cac2d-eastus
+    central-us: imageset-36b16c1ff46c40a29ade-centralus
+    east-us: imageset-464430380eb84784b188-eastus
 
 gw-win2022-staging:
   worker-type-metadata:
