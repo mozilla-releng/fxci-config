@@ -56,6 +56,17 @@ project/autophone/bitbar-x-test-g5:
     - auth:websocktunnel-token:firefoxcitc/bitbar.*
     - queue:claim-work:proj-autophone/gecko-t-bitbar-gw-test-g5
     - queue:worker-id:bitbar/*
+project/autophone/devicepool-wakeup:
+  description: Used by Android devicepool to keep pools and workers visible in Taskcluster. Contact aerickson/RelOps.
+  scopes:
+    - queue:claimed-list:proj-autophone/*
+    - queue:create-task:lowest:proj-autophone/*
+    - queue:create-task:project:none
+    - queue:get-task-queue:proj-autophone/*
+    - queue:pending-list:proj-autophone/*
+    - queue:scheduler-id:-
+    - queue:status:*
+    - worker-manager:list-workers:proj-autophone/*
 project/autophone/gecko-t-bitbar-batt-g5:
   description: ''
   scopes:
