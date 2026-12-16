@@ -7,7 +7,6 @@
     - queue:create-task:highest:scriptworker-prov-v1/{trust_domain}-{level}-*
     - queue:create-task:highest:adhoc-{level}/*
     - queue:create-task:highest:scriptworker-prov-v1/{trust_domain}-signing-mac-dev
-    - queue:create-task:highest:scriptworker-prov-v1/{trust_domain}-{level}-*
     - queue:create-task:highest:scriptworker-prov-v1/dep-{trust_domain}-signing-mac14m2*
     - project:adhoc:releng:signing:cert:dep-signing
     - queue:route:index.{trust_domain}.v2.staging-adhoc-manifest.*

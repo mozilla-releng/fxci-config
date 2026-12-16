@@ -539,7 +539,6 @@
 - grant:
     # Allow the change-priority action to change priorities
     - queue:change-task-group-priority:{trust_domain}-level-{level}/*
-    - queue:change-task-group-priority:{trust_domain}-level-{level}/*
   to:
     - projects:
         job: [action:change-priority]
@@ -1057,13 +1056,6 @@
     - project:
         feature: trust-domain-scopes
         has_trust_project: false
-    - project:
-        # staging-firefox has a trust-project so this is needed to avoid scope
-        # errors there. We likely want to migrate Gecko repos to include trust
-        # projects in Github, so grant this exlicitly rather than removing the
-        # trust-project.
-        alias: staging-firefox
-        level: 1
 
 - grant:
     # routes to support locating tasks that create specific versions of artifacts
@@ -1074,14 +1066,6 @@
     - project:
         feature: trust-domain-scopes
         has_trust_project: false
-        include_pull_requests: false
-    - project:
-        # staging-firefox has a trust-project so this is needed to avoid scope
-        # errors there. We likely want to migrate Gecko repos to include trust
-        # projects in Github, so grant this exlicitly rather than removing the
-        # trust-project.
-        alias: staging-firefox
-        level: 1
         include_pull_requests: false
 
 - grant:

@@ -3,17 +3,13 @@
 - grant:
     - project:xpi:releng:github:project:mozilla-releng/staging-xpi-*
     - project:xpi:releng:github:action:release
-    - project:xpi:releng:signing:cert:dep-signing
     - project:xpi:beetmover:action:*
     - project:xpi:beetmover:bucket:dep
     - project:xpi:balrog:action:*
     - project:xpi:balrog:channel:*
     - project:xpi:balrog:server:staging
     - queue:create-task:highest:xpi-{level}/*
-    - queue:create-task:highest:scriptworker-k8s/{trust_domain}-{level}-*
-    - queue:create-task:highest:scriptworker-k8s/{trust_domain}-t-*
     - queue:route:index.{trust_domain}.v2.xpi-manifest.*
-    - queue:route:index.xpi.cache.level-{level}.*
   to:
     - project:
         alias:

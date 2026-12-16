@@ -3,7 +3,6 @@
 
 # - glean specific roles
 - grant:
-    - queue:create-task:highest:glean-{level}/*
     - queue:route:index.project.glean.cache.level-{level}.*
     # RELENG-798 - until we have a shared trust domain to push toolchain artifacts to
     - queue:get-artifact:project/gecko/mac-sdk/*

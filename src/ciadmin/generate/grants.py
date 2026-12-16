@@ -302,6 +302,21 @@ def add_scopes_for_roles(grant, grantee, add_scope):
             add_scope(role, scope.format())
 
 
+def apply_grant(grant, projects, environment, add_scope):
+    """Call `add_scope(roleId, scope)` for each scope that `grant` gives."""
+    if grant.environments and environment.name not in grant.environments:
+        return
+    for grantee in grant.grantees:
+        if isinstance(grantee, ProjectGrantee):
+            add_scopes_for_projects(grant, grantee, add_scope, projects)
+        elif isinstance(grantee, GroupGrantee):
+            add_scopes_for_groups(grant, grantee, add_scope)
+        elif isinstance(grantee, RoleGrantee):
+            add_scopes_for_roles(grant, grantee, add_scope)
+        else:
+            raise RuntimeError("unknown grantee!")
+
+
 async def update_resources(resources):
     """
     Manage the scopes granted to projects.  This file interprets `grants.d` yml files
@@ -319,18 +334,7 @@ async def update_resources(resources):
         roles.setdefault(roleId, []).append(scope)
 
     for grant in grants:
-        if grant.environments and environment.name not in grant.environments:
-            # skip grant for this environment
-            continue
-        for grantee in grant.grantees:
-            if isinstance(grantee, ProjectGrantee):
-                add_scopes_for_projects(grant, grantee, add_scope, projects)
-            elif isinstance(grantee, GroupGrantee):
-                add_scopes_for_groups(grant, grantee, add_scope)
-            elif isinstance(grantee, RoleGrantee):
-                add_scopes_for_roles(grant, grantee, add_scope)
-            else:
-                raise RuntimeError("unknown grantee!")
+        apply_grant(grant, projects, environment, add_scope)
 
     # ..and add the roles
     for roleId, scopes in roles.items():

@@ -2,15 +2,18 @@
 # v. 2.0. If a copy of the MPL was not distributed with this file, You can
 # obtain one at http://mozilla.org/MPL/2.0/.
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from urllib.parse import urlparse
 
+import attr
 import pytest
 import regex
 from taskcluster.utils import scopeMatch
 
+from ciadmin.generate.ciconfig.environment import Environment
 from ciadmin.generate.ciconfig.grants import Grant
 from ciadmin.generate.ciconfig.projects import Project
+from ciadmin.generate.grants import apply_grant
 from ciadmin.generate.worker_pools import managed
 from ciadmin.util.matching import ProjectGrantee
 
@@ -40,6 +43,43 @@ def _runs_one_task(worker_pool):
         == 1
         for launch_config in launch_configs
     )
+
+
+def _level_regex(projects, level):
+    prefixes = {"level", "in-tree-action"} | {p.trust_domain for p in projects}
+    return re.compile(f"({'|'.join(sorted(prefixes))})[-_]{level}")
+
+
+def _level_1_matcher(projects):
+    """Return a predicate telling whether a role id is a level 1 context."""
+    level_1 = _level_regex(projects, 1)
+    pr = re.compile(r":pull-request(-untrusted)?$")
+
+    def is_level_1(role):
+        if role.startswith("repo:"):
+            # Check whether the associated project is level 1.
+            repo_url = role.split(":")[1]
+            for project in projects:
+                result = urlparse(project.repo)
+                if repo_url != result.netloc + result.path:
+                    continue
+
+                if project.access == "scm_level_1":
+                    return True
+
+                if ":branch:" in role:
+                    branch = role.split(":")[-1]
+                    if project.get_branch(branch).level == 1:
+                        return True
+
+            # Check whether the role corresponds to a pull request.
+            if pr.search(role):
+                return True
+
+        # Fallback to whether the level-1 regex matches.
+        return bool(level_1.search(role))
+
+    return is_level_1
 
 
 @pytest.mark.asyncio
@@ -260,35 +300,8 @@ async def check_insecure_grants(generate_resources):
     roles = (await generate_resources()).filter("Role=.*")
     projects = await Project.fetch_all()
 
-    level_prefixes = {"level", "in-tree-action"}
-    level_prefixes.update({p.trust_domain for p in projects})
-    level_1 = re.compile(f"({'|'.join(level_prefixes)})[-_]1")
-    level_3 = re.compile(f"({'|'.join(level_prefixes)})[-_]3")
-    pr = re.compile(r":pull-request(-untrusted)?$")
-
-    def is_level_1(role):
-        if role.startswith("repo:"):
-            # Check whether the associated project is level 1.
-            repo_url = role.split(":")[1]
-            for project in projects:
-                result = urlparse(project.repo)
-                if repo_url != result.netloc + result.path:
-                    continue
-
-                if project.access == "scm_level_1":
-                    return True
-
-                if ":branch:" in role:
-                    branch = role.split(":")[-1]
-                    if project.get_branch(branch).level == 1:
-                        return True
-
-            # Check whether the role corresponds to a pull request.
-            if pr.search(role):
-                return True
-
-        # Fallback to whether the level-1 regex matches.
-        return bool(level_1.search(role))
+    level_3 = _level_regex(projects, 3)
+    is_level_1 = _level_1_matcher(projects)
 
     insecure_scopes = defaultdict(set)
     for role in roles:
@@ -445,3 +458,173 @@ async def check_inaccessible_pools(generated):
             + "\n  ".join(sorted(remaining_pools))
         )
     assert not remaining_pools
+
+
+@pytest.mark.asyncio
+async def check_no_grants_redundant_with_features():
+    """
+    Ensures grants don't repeat scopes that project features already give.
+
+    Flags a scope listed twice in one grant entry, a scope line whose scopes
+    a feature already gives to every role it reaches, and a non-feature
+    grantee whose scopes are all given by features. Overlap between two
+    features is fine: each feature must work on its own.
+    """
+    grants = await Grant.fetch_all()
+    projects = await Project.fetch_all()
+    environment = await Environment.current()
+
+    def is_feature(grantee):
+        return (
+            isinstance(grantee, ProjectGrantee)
+            and grantee.feature
+            and not grantee.alias
+        )
+
+    def given(grant):
+        result = set()
+        apply_grant(grant, projects, environment, lambda *rs: result.add(rs))
+        return result
+
+    from_features = set()
+    for grant in grants:
+        features = [g for g in grant.grantees if is_feature(g)]
+        # A feature grant limited to some environments doesn't make a grant
+        # redundant: the other environments still need it.
+        if features and not grant.environments:
+            from_features |= given(attr.evolve(grant, grantees=features))
+
+    redundant = set()
+    for grant in grants:
+        entry = f"grant starting `{grant.scopes[0]}`"
+        for scope, count in Counter(grant.scopes).items():
+            if count > 1:
+                redundant.add(f"{entry}: `{scope}` is listed {count} times")
+        if not any(is_feature(g) for g in grant.grantees):
+            for scope in grant.scopes:
+                scopes = given(attr.evolve(grant, scopes=[scope]))
+                if scopes and scopes <= from_features:
+                    redundant.add(f"{entry}: `{scope}` is given by a feature")
+        for grantee in grant.grantees:
+            if is_feature(grantee):
+                continue
+            scopes = given(attr.evolve(grant, grantees=[grantee]))
+            if scopes and scopes <= from_features:
+                redundant.add(f"{entry}: grantee {grantee} gets it all from features")
+
+    if redundant:
+        print("Remove these grants; the roles already have the scopes:")
+        print("\n".join(sorted(redundant)))
+    assert not redundant
+
+
+# Scope prefixes that pull requests from untrusted contributors must not get.
+UNTRUSTED_PR_DENIED_PREFIXES = (
+    "auth:aws-s3:",
+    "auth:gcp:",
+    "docker-worker:capability:privileged",
+    "generic-worker:os-group:",
+    "generic-worker:run-as-administrator:",
+    "queue:get-artifact:private/",
+    "secrets:get:",
+)
+UNTRUSTED_PR_ALLOWED = {
+    # Marked public in grants.yml.
+    "secrets:get:project/taskcluster/gecko/hgfingerprint",
+    "secrets:get:project/taskcluster/gecko/hgmointernal",
+}
+
+
+def _is_denied_for_untrusted_prs(scope):
+    if scope in UNTRUSTED_PR_ALLOWED:
+        return False
+    if scope.startswith(UNTRUSTED_PR_DENIED_PREFIXES):
+        return True
+    # A wildcard like `secrets:*` covers the denied prefixes too.
+    return scope.endswith("*") and any(
+        prefix.startswith(scope[:-1]) for prefix in UNTRUSTED_PR_DENIED_PREFIXES
+    )
+
+
+@pytest.mark.asyncio
+async def check_untrusted_pull_requests_get_no_sensitive_scopes(
+    generated, generated_resolver
+):
+    """
+    Ensures the roles that anyone who can open a pull request reaches get no
+    secrets, private artifacts or elevated workers: `:pull-request-untrusted`
+    roles, the `:pull-request` role of projects with the `public` policy, and
+    the pull requests of org-wide projects' repos.
+    A grant without `job:` reaches these roles too.
+    """
+    projects = await Project.fetch_all()
+    untrusted = {
+        role.roleId
+        for role in generated.filter("Role=.*")
+        if role.roleId.endswith(":pull-request-untrusted")
+    }
+    for project in projects:
+        policy = (project.feature("github-pull-request", key="policy") or "").strip()
+        if policy not in ("public", "public_restricted"):
+            continue
+        suffix = "pull-request" if policy == "public" else "pull-request-untrusted"
+        if project.role_prefix.endswith("*"):
+            # An org-wide project also covers repos with no project of their own.
+            untrusted.add(f"{project.role_prefix[:-1]}any-repo:{suffix}")
+        elif policy == "public":
+            untrusted.add(f"{project.role_prefix}:{suffix}")
+
+    insecure = defaultdict(set)
+    for roleId in untrusted:
+        for scope in generated_resolver.expandScopes([f"assume:{roleId}"]):
+            if _is_denied_for_untrusted_prs(scope):
+                insecure[roleId].add(scope)
+
+    if insecure:
+        print("Untrusted pull requests are granted sensitive scopes:")
+        for roleId, scopes in sorted(insecure.items()):
+            print(f"{roleId}: {', '.join(sorted(scopes))}")
+    assert not insecure
+
+
+@pytest.mark.asyncio
+async def check_level_1_cannot_create_level_3_tasks(
+    generated, generated_resolver, queue_priorities
+):
+    """
+    Ensures no level 1 context can create tasks in a `<trust-domain>-3/*`
+    worker pool, including through wildcards like `queue:create-task:*:gecko-*`
+    that `check_insecure_grants` doesn't match.
+    """
+    projects = await Project.fetch_all()
+    is_level_1 = _level_1_matcher(projects)
+    trust_domains = "|".join(sorted({p.trust_domain for p in projects}))
+    level_3_pool = re.compile(f"^({trust_domains})-3/")
+    targets = [
+        f"queue:create-task:{priority}:{pool.workerPoolId}"
+        for pool in generated.filter("WorkerPool=.*")
+        if level_3_pool.match(pool.workerPoolId)
+        for priority in queue_priorities
+    ]
+
+    insecure = defaultdict(set)
+    for role in generated.filter("Role=.*"):
+        if not is_level_1(role.roleId):
+            continue
+        # A task never holds `assume:` of a wildcard role; that would expand
+        # to every role it matches.
+        if role.roleId.endswith("*"):
+            scopes = generated_resolver.expandScopes(list(role.scopes))
+        else:
+            scopes = generated_resolver.expandScopes([f"assume:{role.roleId}"])
+        for scope in scopes:
+            if not scope.startswith("queue:create-task:"):
+                continue
+            if any(scopeMatch([scope], [[target]]) for target in targets):
+                insecure[role.roleId].add(scope)
+
+    if insecure:
+        print("Level 1 contexts can create tasks in level 3 pools:")
+        for roleId, scopes in sorted(insecure.items()):
+            print(f"{roleId}: {', '.join(sorted(scopes))}")
+    assert not insecure
