@@ -977,6 +977,7 @@ firefox-ios:
     merge-automation: true
     mobile-roles: true
     mobile-testrail: true
+    scriptworker-github: [release]
     scriptworker-shipit: true
     taskgraph-actions: true
     taskgraph-cron: true
@@ -1010,6 +1011,7 @@ staging-firefox-ios:
     merge-automation: true
     mobile-roles: true
     mobile-testrail: true
+    scriptworker-github: [release]
     scriptworker-shipit: true
     taskgraph-actions: true
     taskgraph-cron: true
