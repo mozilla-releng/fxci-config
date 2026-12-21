@@ -10,6 +10,13 @@ def apply_staging(full_task_graph, parameters, graph_config):
     return ["tc-admin-apply-staging"]
 
 
+@register_target_task("worker-pool-rates")
+def worker_pool_rates(full_task_graph, parameters, graph_config):
+    if parameters["tasks_for"] == "cron" and parameters["level"] == "3":
+        return ["worker-pool-rates-publish"]
+    return []
+
+
 @register_target_task("integration")
 def integration(full_task_graph, parameters, graph_config):
     return [
