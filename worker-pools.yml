@@ -1032,24 +1032,13 @@ pools:
           gecko-2: 50
           gecko-3: 200
           default: 10
-      # gecko-1 (level 1 / try) first, on c3d-standard-8-lssd: same local SSD
-      # as today (tasks ran out of disk on try with a 75 GB boot disk only).
+      # c3d-standard-8-lssd keeps a local SSD (tasks ran out of disk on try
+      # with a 75 GB boot disk only).
       # c3d-*-lssd is not offered in us-west1 or northamerica-northeast1.
-      regions:
-        by-pool-group:
-          gecko-1: [us-central1, us-east1]
-          default: [us-central1, us-west1, northamerica-northeast1]
+      regions: [us-central1, us-east1]
       implementation: generic-worker/linux-d2g-{chain-of-trust}
       image: ubuntu-2404-headless
-      instance_types:
-        by-pool-group:
-          gecko-1: [*c3d-standard-8-lssd]
-          default:
-            - minCpuPlatform: Intel Cascadelake
-              disks:
-                - *persistent-disk-60gb
-                - *scratch-disk
-              machine_type: c2-standard-8
+      instance_types: [*c3d-standard-8-lssd]
   - pool_id: '{pool-group}/b-linux-xlarge'
     description: Worker for Firefox automation.
     owner: release+tc-workers@mozilla.com
