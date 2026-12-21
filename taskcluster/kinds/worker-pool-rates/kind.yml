@@ -1,0 +1,37 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+---
+loader: taskgraph.loader.transform:loader
+
+transforms:
+    - taskgraph.transforms.run:transforms
+    - taskgraph.transforms.task:transforms
+
+tasks:
+    publish:
+        description: Publish billed cloud cost per worker uptime hour from STMO
+        run-on-tasks-for: []
+        worker-type: images
+        index:
+            product: source
+            job-name: worker-pool-rates
+            rank: build_date
+        expires-after: 28 days
+        scopes:
+            - secrets:get:project/releng/fxci-config/worker-pool-rates
+        worker:
+            docker-image: {in-tree: python}
+            max-run-time: 300
+            taskcluster-proxy: true
+            artifacts:
+                - name: public/worker-pool-rates.json
+                  path: /builds/worker/artifacts/worker-pool-rates.json
+                  type: file
+        run:
+            using: run-task
+            cwd: '{checkout}'
+            checkout: true
+            command: >-
+                uv run --locked --no-dev python taskcluster/scripts/publish-worker-pool-rates.py
+                /builds/worker/artifacts/worker-pool-rates.json

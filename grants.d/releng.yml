@@ -110,6 +110,14 @@
         alias: k8s-autoscale
         job: [branch:dev, branch:main, branch:production]
 
+- grant:
+    - secrets:get:project/releng/fxci-config/worker-pool-rates
+  to:
+    - project:
+        alias: fxci-config
+        job: [cron:worker-pool-rates]
+  environments: firefoxci
+
 # Cross trust-domain os-integration test scopes.
 # These scopes are necessary to run tests from other trust domains on repos where
 # we manage Taskcluster configuration, like fxci-config and worker-images. These
