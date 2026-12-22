@@ -415,12 +415,15 @@ project-engwf/reviewer-assignment-{mode}:
         # Bespoke HTTP request from a Harbormaster build plan.
         # HTTP Body: `{"callsign": "${repository.callsign}", "diff_id": ${buildable.diff}, "revision_id": ${buildable.revision}, "revision_phid": "${buildable.container.phid}"}`
         required:
+          - build_target_phid
           - callsign
           - diff_id
           - revision_id
           - revision_phid
         additionalProperties: true
         properties:
+          build_target_phid:
+            type: string
           callsign:
             type: string
           diff_id:
