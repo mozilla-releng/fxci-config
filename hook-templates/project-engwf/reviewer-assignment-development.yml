@@ -22,6 +22,12 @@ payload:
         $eval: payload.body.pull_request.html_url
       else:
         ""
+    PHABRICATOR_BUILD_TARGET_PHID:
+      $if: 'payload["build_target_phid"]'
+      then:
+        $eval: payload.build_target_phid
+      else:
+        ""
     PHABRICATOR_REVISION_PHID:
       $if: 'payload["revision_phid"]'
       then:
