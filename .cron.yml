@@ -6,3 +6,10 @@ jobs:
       target-tasks-method: nothing
       treeherder-symbol: test-build-decision
     when: []  # Manual trigger only
+  - name: worker-pool-rates
+    job:
+      type: decision-task
+      target-tasks-method: worker-pool-rates
+      treeherder-symbol: PoolRates
+    when:
+      - {hour: 8, minute: 15}

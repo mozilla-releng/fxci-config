@@ -819,6 +819,7 @@ fxci-config:
   cron:
     targets:
       - test-build-decision
+      - worker-pool-rates
 
 taskgraph:
   repo: https://github.com/taskcluster/taskgraph

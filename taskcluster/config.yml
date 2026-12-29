@@ -1,5 +1,7 @@
 ---
 trust-domain: releng
+index:
+    products: [source]
 treeherder:
     group-names: {}
 

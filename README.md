@@ -135,6 +135,19 @@ To apply changes locally (not recommended):
 
    You will be shown a summary of the changes that have been applied.
 
+## Worker pool rates
+
+The `worker-pool-rates` cron publishes the cached result of [STMO query
+133427](https://sql.telemetry.mozilla.org/queries/133427) daily at 08:15 UTC.
+The [indexed JSON](https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/releng.v2.fxci-config.latest.source.worker-pool-rates/artifacts/public/worker-pool-rates.json)
+contains the UTC billing window, publication time, and one billed USD rate per
+worker uptime hour for each pool in `rates_usd_per_hour`. A missing pool has
+an unknown rate.
+
+Before enabling the job, confirm that the rates can be published publicly and
+provision the Taskcluster secret `project/releng/fxci-config/worker-pool-rates`
+with `api_key` set to the read-only key for query 133427.
+
 ## More Information
 
 * **`tc-admin diff --environment=firefoxci`**
