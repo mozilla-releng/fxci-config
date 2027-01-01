@@ -57,7 +57,7 @@ in:
             $json: {src: Source}
         features:
           taskclusterProxy: true
-        image: mozillareleases/taskgraph:run-task-v25.0.0@sha256:d40a3e4b3d37b193f04bfd4f7b5b9c3ed628b6b46e742685863bb91481c14329
+        image: mozillareleases/taskgraph:run-task-v25.2.0@sha256:eb5790a57a47b11f18736d763f7212dd0ff364afc592126cb81c08e9bbd0bd90
         maxRunTime: 3600
         command:
           - run-task
